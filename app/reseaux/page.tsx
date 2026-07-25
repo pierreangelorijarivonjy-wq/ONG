@@ -5,10 +5,19 @@ import Modal from "@/components/Modal/Modal";
 import { useSearch } from "@/components/Layout/SearchContext";
 import { useData } from "@/context/DataContext";
 import { Network } from "@/lib/types";
+import { useAuth } from "@/context/AuthContext";
+import { hasPermission } from "@/lib/permissions";
 
 export default function ReseauxPage() {
   const { searchQuery } = useSearch();
   const { networks, addNetwork, updateNetwork, deleteNetwork } = useData();
+  const { currentUser } = useAuth();
+
+  const canAdd = hasPermission(currentUser, "ajouter");
+  const canEdit = hasPermission(currentUser, "modifier");
+  const canDelete = hasPermission(currentUser, "supprimer");
+  const canExport = hasPermission(currentUser, "exporter");
+  const canPrint = hasPermission(currentUser, "imprimer");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedNetwork, setSelectedNetwork] = useState<Network | null>(null);
@@ -158,15 +167,21 @@ export default function ReseauxPage() {
 
       <div className="section-actions">
         <div className="page-actions">
-          <button className="button primary" onClick={openAddModal}>
-            + Nouveau réseau
-          </button>
-          <button className="button ghost" onClick={handlePrint}>
-            Imprimer
-          </button>
-          <button className="button ghost" onClick={handleExport}>
-            Exporter CSV
-          </button>
+          {canAdd && (
+            <button className="button primary" onClick={openAddModal}>
+              + Nouveau réseau
+            </button>
+          )}
+          {canPrint && (
+            <button className="button ghost" onClick={handlePrint}>
+              Imprimer
+            </button>
+          )}
+          {canExport && (
+            <button className="button ghost" onClick={handleExport}>
+              Exporter CSV
+            </button>
+          )}
         </div>
       </div>
 
@@ -216,14 +231,22 @@ export default function ReseauxPage() {
                     )}
                   </td>
                   <td>
-                    <div className="row-actions">
-                      <button className="button edit small" onClick={() => openEditModal(network)}>
-                        Modifier
-                      </button>
-                      <button className="button ghost small danger" onClick={() => handleDelete(network)}>
-                        Supprimer
-                      </button>
-                    </div>
+                    {canEdit || canDelete ? (
+                      <div className="row-actions">
+                        {canEdit && (
+                          <button className="button edit small" onClick={() => openEditModal(network)}>
+                            Modifier
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button className="button ghost small danger" onClick={() => handleDelete(network)}>
+                            Supprimer
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      "-"
+                    )}
                   </td>
                 </tr>
               ))}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import AppLayout from "@/components/Layout/AppLayout";
 import { DataProvider } from "@/context/DataContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { NotificationProvider } from "@/context/NotificationContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,10 +18,15 @@ export default function RootLayout({
   return (
     <html lang="fr">
       <body>
-        <DataProvider>
-          <AppLayout>{children}</AppLayout>
-        </DataProvider>
+        <NotificationProvider>
+          <AuthProvider>
+            <DataProvider>
+              <AppLayout>{children}</AppLayout>
+            </DataProvider>
+          </AuthProvider>
+        </NotificationProvider>
       </body>
     </html>
   );
 }
+

@@ -6,10 +6,30 @@ import Modal from "@/components/Modal/Modal";
 import { useSearch } from "@/components/Layout/SearchContext";
 import { useData } from "@/context/DataContext";
 import { Member } from "@/lib/types";
+import { useAuth } from "@/context/AuthContext";
+import { hasPermission } from "@/lib/permissions";
 
 export default function MembresManager() {
   const { members, addMember, updateMember, deleteMember } = useData();
   const { searchQuery } = useSearch();
+  const { currentUser, users } = useAuth();
+
+  const canAdd = hasPermission(currentUser, "ajouter");
+  const canEdit = hasPermission(currentUser, "modifier");
+  const canDelete = hasPermission(currentUser, "supprimer");
+  const canExport = hasPermission(currentUser, "exporter");
+  const canPrint = hasPermission(currentUser, "imprimer");
+  const canViewAllRegion = hasPermission(currentUser, "gerer_utilisateurs") || hasPermission(currentUser, "exporter"); // Admin & Chef de projet equivalents
+
+  const [selectedSoId, setSelectedSoId] = useState<string>("");
+  const [selectedCommune, setSelectedCommune] = useState<string>("");
+
+  const sosList = useMemo(() => users.filter((u) => u.role_applicatif === "SAISIE"), [users]);
+
+  const communesList = useMemo(() => {
+    const list = members.map((m) => m.commune).filter(Boolean);
+    return Array.from(new Set(list));
+  }, [members]);
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [detailsMember, setDetailsMember] = useState<Member | null>(null);
@@ -61,13 +81,24 @@ export default function MembresManager() {
 
   const filteredMembers = useMemo(() => {
     const globalQuery = normalizeSearch(searchQuery);
-    return members.filter((member) => {
+    let result = members.filter((member) => {
       const text = normalizeSearch(
         `${member.name} ${member.responsabilite} ${member.groupName} ${member.reseau} ${member.village} ${member.fokontany}`
       );
       return !globalQuery || text.includes(globalQuery);
     });
-  }, [members, searchQuery]);
+
+    if (canViewAllRegion) {
+      if (selectedSoId) {
+        const soIdNum = parseInt(selectedSoId);
+        result = result.filter((m) => m.created_by === soIdNum);
+      }
+      if (selectedCommune) {
+        result = result.filter((m) => m.commune === selectedCommune);
+      }
+    }
+    return result;
+  }, [members, searchQuery, currentUser, selectedSoId, selectedCommune]);
 
   function openAddModal() {
     setFormValues({
@@ -224,10 +255,49 @@ export default function MembresManager() {
 
   return (
     <>
+      {/* Dynamic Filters for supervisor / admin roles */}
+      {canViewAllRegion && (
+        <div className="panel" style={{ marginBottom: "20px" }}>
+          <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1 1 200px" }}>
+              <span style={{ fontSize: "0.85rem", fontWeight: "600" }}>Supervision : Socio-Organisateur (SO)</span>
+              <select
+                value={selectedSoId}
+                onChange={(e) => setSelectedSoId(e.target.value)}
+                style={{ padding: "10px", borderRadius: "10px", border: "1px solid var(--border)", background: "white" }}
+              >
+                <option value="">Tous les Socio-Organisateurs (Global)</option>
+                {sosList.map((so) => (
+                  <option key={so.id} value={so.id.toString()}>
+                    {so.prenom} {so.nom} ({so.commune})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1 1 200px" }}>
+              <span style={{ fontSize: "0.85rem", fontWeight: "600" }}>Filtrer par Commune</span>
+              <select
+                value={selectedCommune}
+                onChange={(e) => setSelectedCommune(e.target.value)}
+                style={{ padding: "10px", borderRadius: "10px", border: "1px solid var(--border)", background: "white" }}
+              >
+                <option value="">Toutes les communes</option>
+                {communesList.map((com) => (
+                  <option key={com} value={com}>
+                    {com}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+
       <div className="stats-grid">
         <Card title="Membres Enregistrés" value={activeCount.toString()} hint="Total des personnes" />
-        <Card title="Membres Autonomes" value={autonomousCount.toString()} hint={`${((autonomousCount/Math.max(1, activeCount))*100).toFixed(0)}% du total`} tone="accent" />
-        <Card title="Femmes Associées" value={femaleCount.toString()} hint={`${((femaleCount/Math.max(1, activeCount))*100).toFixed(0)}% de participation`} />
+        <Card title="Membres Autonomes" value={autonomousCount.toString()} hint={`${activeCount > 0 ? ((autonomousCount/activeCount)*100).toFixed(0) : 0}% du total`} tone="accent" />
+        <Card title="Femmes Associées" value={femaleCount.toString()} hint={`${activeCount > 0 ? ((femaleCount/activeCount)*100).toFixed(0) : 0}% de participation`} />
       </div>
 
       <div className="table-wrapper">
@@ -238,15 +308,21 @@ export default function MembresManager() {
         </div>
         <div className="table-actions">
           <div className="page-actions">
-            <button className="button primary" onClick={openAddModal}>
-              + Ajouter un membre
-            </button>
-            <button className="button ghost" onClick={handlePrint}>
-              Imprimer
-            </button>
-            <button className="button ghost" onClick={handleExport}>
-              Exporter CSV
-            </button>
+            {canAdd && (
+              <button className="button primary" onClick={openAddModal}>
+                + Ajouter un membre
+              </button>
+            )}
+            {canPrint && (
+              <button className="button ghost" onClick={handlePrint}>
+                Imprimer
+              </button>
+            )}
+            {canExport && (
+              <button className="button ghost" onClick={handleExport}>
+                Exporter CSV
+              </button>
+            )}
           </div>
         </div>
 
@@ -303,12 +379,16 @@ export default function MembresManager() {
                     <button className="button edit small" onClick={() => setDetailsMember(m)}>
                       Fiche Details
                     </button>
-                    <button className="button edit small" onClick={() => openEditModal(m)}>
-                      Éditer
-                    </button>
-                    <button className="button ghost small danger" onClick={() => handleDelete(m)}>
-                      Suppr.
-                    </button>
+                    {canEdit && (
+                      <button className="button edit small" onClick={() => openEditModal(m)}>
+                        Éditer
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button className="button ghost small danger" onClick={() => handleDelete(m)}>
+                        Suppr.
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

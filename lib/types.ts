@@ -38,6 +38,7 @@ export interface Member {
   reseau: string;
   formations: Formations;
   autonome: boolean; // Validé si toutes les formations obligatoires sont true
+  created_by?: number;
 }
 
 export interface SolidariteGroup {
@@ -48,6 +49,7 @@ export interface SolidariteGroup {
   femmesCount: number;
   hommesCount: number;
   menagesCount: number;
+  created_by?: number;
 }
 
 export interface Network {
@@ -60,4 +62,25 @@ export interface Network {
   plaidoyer: boolean;
   devPlan: boolean;
   autonome: boolean;
+  created_by?: number;
 }
+
+export type RoleApplicatif = "ADMINISTRATEUR_SYSTEME" | "SAISIE" | "CONSULTATION" | "VALIDATION";
+export type ActionPermission = "consulter" | "ajouter" | "modifier" | "supprimer" | "importer" | "exporter" | "imprimer" | "gerer_utilisateurs" | "gerer_parametres";
+
+export interface User {
+  id: number;
+  nom: string;
+  prenom: string;
+  username: string;
+  email: string;
+  telephone: string;
+  mot_de_passe: string;
+  role_applicatif: RoleApplicatif;
+  actif: boolean;
+  fonction: string;
+  commune: string;
+  created_at: string;
+  updated_at: string;
+}
+

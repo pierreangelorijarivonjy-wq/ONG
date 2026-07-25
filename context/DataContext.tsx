@@ -1,7 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { Member, SolidariteGroup, Network } from "@/lib/types";
+import { useAuth } from "@/context/AuthContext";
+import { logActivity } from "@/lib/activityLogger";
 
 interface DataContextType {
   members: Member[];
@@ -59,6 +61,7 @@ const defaultMembers: Member[] = [
       autre: "Apiculture",
     },
     autonome: true,
+    created_by: 2, // SO 1 (Jean)
   },
   {
     id: 2,
@@ -77,7 +80,7 @@ const defaultMembers: Member[] = [
     formations: {
       gestionSimplifiee: true,
       eau: true,
-      sol: false, // Sol manquant pour Agroecologie
+      sol: false,
       vegetaux: true,
       agroecologie: false,
       productionSemences: true,
@@ -91,6 +94,7 @@ const defaultMembers: Member[] = [
       autre: "",
     },
     autonome: false,
+    created_by: 2, // SO 1 (Jean)
   },
   {
     id: 3,
@@ -123,6 +127,7 @@ const defaultMembers: Member[] = [
       autre: "",
     },
     autonome: false,
+    created_by: 2, // SO 1 (Jean)
   },
 ];
 
@@ -135,6 +140,7 @@ const defaultGroups: SolidariteGroup[] = [
     femmesCount: 2,
     hommesCount: 1,
     menagesCount: 1,
+    created_by: 2, // SO 1
   },
 ];
 
@@ -149,10 +155,12 @@ const defaultNetworks: Network[] = [
     plaidoyer: true,
     devPlan: true,
     autonome: true,
+    created_by: 2, // SO 1
   },
 ];
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
+  const { currentUser } = useAuth();
   const [members, setMembers] = useState<Member[]>([]);
   const [groups, setGroups] = useState<SolidariteGroup[]>([]);
   const [networks, setNetworks] = useState<Network[]>([]);
@@ -183,13 +191,38 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setNetworks(defaultNetworks);
       }
     } catch (e) {
-      console.error("Error reading localStorage", e);
+      console.error("Error reading localStorageData", e);
       setMembers(defaultMembers);
       setGroups(defaultGroups);
       setNetworks(defaultNetworks);
     }
     setIsLoaded(true);
   }, []);
+
+  // Filtered views depending on user role
+  const filteredMembers = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role_applicatif === "SAISIE") {
+      return members.filter((m) => m.created_by === currentUser.id);
+    }
+    return members;
+  }, [members, currentUser]);
+
+  const filteredGroups = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role_applicatif === "SAISIE") {
+      return groups.filter((g) => g.created_by === currentUser.id);
+    }
+    return groups;
+  }, [groups, currentUser]);
+
+  const filteredNetworks = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role_applicatif === "SAISIE") {
+      return networks.filter((n) => n.created_by === currentUser.id);
+    }
+    return networks;
+  }, [networks, currentUser]);
 
   // Save changes to localStorage
   const saveToStorage = (m: Member[], g: SolidariteGroup[], n: Network[]) => {
@@ -207,10 +240,48 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     newGroups: SolidariteGroup[],
     newNetworks: Network[]
   ) => {
-    setMembers(newMembers);
-    setGroups(newGroups);
-    setNetworks(newNetworks);
-    saveToStorage(newMembers, newGroups, newNetworks);
+    const creatorId = currentUser?.id || 1;
+
+    // Tag all imported rows with the current importer's user ID
+    const taggedMembers = newMembers.map(m => ({ ...m, created_by: creatorId }));
+    const taggedGroups = newGroups.map(g => ({ ...g, created_by: creatorId }));
+    const taggedNetworks = newNetworks.map(n => ({ ...n, created_by: creatorId }));
+
+    let finalMembers: Member[] = [];
+    let finalGroups: SolidariteGroup[] = [];
+    let finalNetworks: Network[] = [];
+
+    if (currentUser?.role_applicatif === "ADMINISTRATEUR_SYSTEME") {
+      // Admin overwrites the entire database
+      finalMembers = taggedMembers;
+      finalGroups = taggedGroups;
+      finalNetworks = taggedNetworks;
+    } else {
+      // SO retains records of other users, but replaces their own records
+      finalMembers = [
+        ...members.filter((m) => m.created_by !== creatorId),
+        ...taggedMembers
+      ];
+      finalGroups = [
+        ...groups.filter((g) => g.created_by !== creatorId),
+        ...taggedGroups
+      ];
+      finalNetworks = [
+        ...networks.filter((n) => n.created_by !== creatorId),
+        ...taggedNetworks
+      ];
+    }
+
+    setMembers(finalMembers);
+    setGroups(finalGroups);
+    setNetworks(finalNetworks);
+    saveToStorage(finalMembers, finalGroups, finalNetworks);
+
+    logActivity(
+      currentUser,
+      "Import Excel",
+      `Importation réussie de ${newMembers.length} membres, ${newGroups.length} groupes de solidarité et ${newNetworks.length} réseaux.`
+    );
   };
 
   const resetData = () => {
@@ -218,63 +289,132 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setGroups(defaultGroups);
     setNetworks(defaultNetworks);
     saveToStorage(defaultMembers, defaultGroups, defaultNetworks);
+
+    logActivity(
+      currentUser,
+      "Maintenance",
+      "Réinitialisation d'usine de l'ensemble des données d'activité de l'ONG."
+    );
   };
 
   // CRUD helpers: Members
   const addMember = (member: Member) => {
-    const updated = [...members, member];
+    const creatorId = currentUser?.id || 1;
+    const taggedMember = { ...member, created_by: creatorId };
+    const updated = [...members, taggedMember];
     setMembers(updated);
     saveToStorage(updated, groups, networks);
+
+    logActivity(
+      currentUser,
+      "Création membre",
+      `Ajout du membre "${member.name}" au groupe de solidarité "${member.groupName}".`
+    );
   };
 
   const updateMember = (member: Member) => {
     const updated = members.map((m) => (m.id === member.id ? member : m));
     setMembers(updated);
     saveToStorage(updated, groups, networks);
+
+    logActivity(
+      currentUser,
+      "Modification membre",
+      `Mise à jour des informations du membre "${member.name}".`
+    );
   };
 
   const deleteMember = (memberId: number) => {
+    const target = members.find(m => m.id === memberId);
+    if (!target) return;
+
     const updated = members.filter((m) => m.id !== memberId);
     setMembers(updated);
     saveToStorage(updated, groups, networks);
+
+    logActivity(
+      currentUser,
+      "Suppression membre",
+      `Suppression définitive du membre "${target.name}".`
+    );
   };
 
   // CRUD helpers: Groups
   const addGroup = (group: SolidariteGroup) => {
-    const updated = [...groups, group];
+    const creatorId = currentUser?.id || 1;
+    const taggedGroup = { ...group, created_by: creatorId };
+    const updated = [...groups, taggedGroup];
     setGroups(updated);
     saveToStorage(members, updated, networks);
+
+    logActivity(
+      currentUser,
+      "Création groupe",
+      `Création du groupe de solidarité "${group.name}" à ${group.village}.`
+    );
   };
 
   const updateGroup = (oldName: string, updatedGroup: SolidariteGroup) => {
     const updated = groups.map((g) => (g.name === oldName ? updatedGroup : g));
     setGroups(updated);
     saveToStorage(members, updated, networks);
+
+    logActivity(
+      currentUser,
+      "Modification groupe",
+      `Mise à jour du groupe de solidarité "${oldName}" (Nouveau nom : "${updatedGroup.name}").`
+    );
   };
 
   const deleteGroup = (groupName: string) => {
     const updated = groups.filter((g) => g.name !== groupName);
     setGroups(updated);
     saveToStorage(members, updated, networks);
+
+    logActivity(
+      currentUser,
+      "Suppression groupe",
+      `Suppression du groupe de solidarité "${groupName}".`
+    );
   };
 
   // CRUD helpers: Networks
   const addNetwork = (network: Network) => {
-    const updated = [...networks, network];
+    const creatorId = currentUser?.id || 1;
+    const taggedNetwork = { ...network, created_by: creatorId };
+    const updated = [...networks, taggedNetwork];
     setNetworks(updated);
     saveToStorage(members, groups, updated);
+
+    logActivity(
+      currentUser,
+      "Création réseau",
+      `Création du réseau de solidarité "${network.name}" avec ${network.gsMembers.length} GS membres.`
+    );
   };
 
   const updateNetwork = (oldName: string, updatedNetwork: Network) => {
     const updated = networks.map((n) => (n.name === oldName ? updatedNetwork : n));
     setNetworks(updated);
     saveToStorage(members, groups, updated);
+
+    logActivity(
+      currentUser,
+      "Modification réseau",
+      `Mise à jour du réseau de solidarité "${oldName}" (Nouveau nom : "${updatedNetwork.name}").`
+    );
   };
 
   const deleteNetwork = (networkName: string) => {
     const updated = networks.filter((n) => n.name !== networkName);
     setNetworks(updated);
     saveToStorage(members, groups, updated);
+
+    logActivity(
+      currentUser,
+      "Suppression réseau",
+      `Suppression du réseau de solidarité "${networkName}".`
+    );
   };
 
   if (!isLoaded) {
@@ -284,9 +424,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   return (
     <DataContext.Provider
       value={{
-        members,
-        groups,
-        networks,
+        members: filteredMembers,
+        groups: filteredGroups,
+        networks: filteredNetworks,
         importExcelData,
         resetData,
         addMember,

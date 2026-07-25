@@ -5,10 +5,19 @@ import Modal from "@/components/Modal/Modal";
 import { useSearch } from "@/components/Layout/SearchContext";
 import { useData } from "@/context/DataContext";
 import { SolidariteGroup } from "@/lib/types";
+import { useAuth } from "@/context/AuthContext";
+import { hasPermission } from "@/lib/permissions";
 
 export default function GroupesPage() {
   const { searchQuery } = useSearch();
   const { groups, addGroup, updateGroup, deleteGroup } = useData();
+  const { currentUser } = useAuth();
+
+  const canAdd = hasPermission(currentUser, "ajouter");
+  const canEdit = hasPermission(currentUser, "modifier");
+  const canDelete = hasPermission(currentUser, "supprimer");
+  const canExport = hasPermission(currentUser, "exporter");
+  const canPrint = hasPermission(currentUser, "imprimer");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<SolidariteGroup | null>(null);
@@ -132,15 +141,21 @@ export default function GroupesPage() {
 
       <div className="section-actions">
         <div className="page-actions">
-          <button className="button primary" onClick={openAddModal}>
-            + Nouveau groupe
-          </button>
-          <button className="button ghost" onClick={handlePrint}>
-            Imprimer
-          </button>
-          <button className="button ghost" onClick={handleExport}>
-            Exporter CSV
-          </button>
+          {canAdd && (
+            <button className="button primary" onClick={openAddModal}>
+              + Nouveau groupe
+            </button>
+          )}
+          {canPrint && (
+            <button className="button ghost" onClick={handlePrint}>
+              Imprimer
+            </button>
+          )}
+          {canExport && (
+            <button className="button ghost" onClick={handleExport}>
+              Exporter CSV
+            </button>
+          )}
         </div>
       </div>
 
@@ -168,14 +183,22 @@ export default function GroupesPage() {
                   <td style={{ color: "#0369a1", fontWeight: "600" }}>{group.hommesCount} H</td>
                   <td>{group.menagesCount} foyers</td>
                   <td>
-                    <div className="row-actions">
-                      <button className="button edit small" onClick={() => openEditModal(group)}>
-                        Modifier
-                      </button>
-                      <button className="button ghost small danger" onClick={() => handleDelete(group)}>
-                        Supprimer
-                      </button>
-                    </div>
+                    {canEdit || canDelete ? (
+                      <div className="row-actions">
+                        {canEdit && (
+                          <button className="button edit small" onClick={() => openEditModal(group)}>
+                            Modifier
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button className="button ghost small danger" onClick={() => handleDelete(group)}>
+                            Supprimer
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      "-"
+                    )}
                   </td>
                 </tr>
               ))}
