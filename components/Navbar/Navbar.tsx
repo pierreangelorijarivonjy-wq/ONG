@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { useSearch } from "@/components/Layout/SearchContext";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import { hasPermission } from "@/lib/permissions";
-import { Search, Bell, Menu } from "lucide-react";
+import { Search, Menu } from "lucide-react";
+import NotificationsPanel from "./NotificationsPanel";
+import ThemeToggle from "./ThemeToggle";
 
 function normalizeSearch(value: string) {
   return value
@@ -20,7 +21,6 @@ export default function Navbar() {
   const { searchQuery, setSearchQuery } = useSearch();
   const { members, groups, networks } = useData();
   const { currentUser } = useAuth();
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
   const searchIndex = [
     ...members.map((m) => ({
@@ -111,38 +111,8 @@ export default function Navbar() {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: "24px", marginLeft: "24px" }}>
-        <div style={{ position: "relative" }}>
-          <button
-            onClick={() => setIsNotificationsOpen((current) => !current)}
-            style={{ position: "relative", background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}
-          >
-            <Bell size={22} />
-            <span style={{
-              position: "absolute", top: "-4px", right: "-4px", background: "var(--danger)", color: "white",
-              fontSize: "0.65rem", fontWeight: "bold", width: "16px", height: "16px", display: "grid", placeItems: "center", borderRadius: "50%"
-            }}>3</span>
-          </button>
-          
-          {isNotificationsOpen && (
-            <div style={{
-              position: "absolute", top: "calc(100% + 16px)", right: "-12px", width: "320px",
-              background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)",
-              boxShadow: "var(--shadow-lg)", overflow: "hidden", zIndex: 100
-            }}>
-              <div style={{ padding: "16px", borderBottom: "1px solid var(--border)", background: "var(--background)" }}>
-                <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>Notifications</h4>
-              </div>
-              <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)" }}>
-                <strong style={{ display: "block", fontSize: "0.9rem", color: "var(--text-main)" }}>Import prêt</strong>
-                <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Les données peuvent être traitées.</span>
-              </div>
-              <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)" }}>
-                <strong style={{ display: "block", fontSize: "0.9rem", color: "var(--text-main)" }}>46 membres à vérifier</strong>
-                <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Consultez la liste des membres.</span>
-              </div>
-            </div>
-          )}
-        </div>
+        <NotificationsPanel />
+        <ThemeToggle />
 
         {currentUser && (
           <Link href="/profile" style={{ display: "flex", alignItems: "center", gap: "12px", textDecoration: "none", borderLeft: "1px solid var(--border)", paddingLeft: "24px" }}>

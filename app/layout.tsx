@@ -3,6 +3,7 @@ import AppLayout from "@/components/Layout/AppLayout";
 import { DataProvider } from "@/context/DataContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { NotificationProvider } from "@/context/NotificationContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,13 +19,15 @@ export default function RootLayout({
   return (
     <html lang="fr">
       <body>
-        <NotificationProvider>
-          <AuthProvider>
-            <DataProvider>
-              <AppLayout>{children}</AppLayout>
-            </DataProvider>
-          </AuthProvider>
-        </NotificationProvider>
+        <ThemeProvider>
+          <NotificationProvider>
+            <AuthProvider>
+              <DataProvider>
+                <AppLayout>{children}</AppLayout>
+              </DataProvider>
+            </AuthProvider>
+          </NotificationProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
