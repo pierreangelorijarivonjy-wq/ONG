@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { hasPermission } from "@/lib/permissions";
 import { Search, Menu } from "lucide-react";
 import NotificationsPanel from "./NotificationsPanel";
-import ThemeToggle from "./ThemeToggle";
+import ThemeToggle from "@/components/ThemeToggle/ThemeToggle";
 
 function normalizeSearch(value: string) {
   return value
@@ -111,8 +111,10 @@ export default function Navbar() {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: "24px", marginLeft: "24px" }}>
-        <NotificationsPanel />
-        <ThemeToggle />
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <ThemeToggle />
+          <NotificationsPanel />
+        </div>
 
         {currentUser && (
           <Link href="/profile" style={{ display: "flex", alignItems: "center", gap: "12px", textDecoration: "none", borderLeft: "1px solid var(--border)", paddingLeft: "24px" }}>
@@ -126,7 +128,7 @@ export default function Navbar() {
             </div>
             <div style={{
               width: "40px", height: "40px", borderRadius: "50%", background: "var(--primary)",
-              color: "white", display: "grid", placeItems: "center", fontWeight: "bold", fontSize: "1.1rem"
+              color: "var(--text-on-primary)", display: "grid", placeItems: "center", fontWeight: "bold", fontSize: "1.1rem"
             }}>
               {currentUser.prenom.charAt(0)}{currentUser.nom.charAt(0)}
             </div>

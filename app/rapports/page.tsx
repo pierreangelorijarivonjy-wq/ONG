@@ -250,7 +250,7 @@ export default function RapportsPage() {
             ].map((theme) => {
               const pct = pctTraining(theme.key as keyof typeof members[0]["formations"]);
               return (
-                <div key={theme.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", background: "white", border: "1px solid var(--border)", borderRadius: "8px" }}>
+                <div key={theme.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "8px" }}>
                   <span style={{ fontSize: "0.9rem" }}>{theme.name}</span>
                   <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
                     <div style={{ width: "80px", background: "#eaeaea", height: "8px", borderRadius: "10px", overflow: "hidden" }}>

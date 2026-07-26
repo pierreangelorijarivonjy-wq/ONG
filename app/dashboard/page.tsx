@@ -49,7 +49,7 @@ export default function DashboardPage() {
           </p>
           <h2>Tableau de Bord ({currentUser?.fonction || "Bénévole"})</h2>
         </div>
-        <span className="status-pill" style={{ background: "var(--primary)", color: "white", padding: "6px 14px" }}>
+        <span className="status-pill" style={{ background: "var(--primary)", color: "var(--text-on-primary)", padding: "6px 14px" }}>
           Rôle : {currentUser?.role_applicatif || "UTILISATEUR"}
         </span>
       </div>

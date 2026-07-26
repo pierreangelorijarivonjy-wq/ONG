@@ -61,7 +61,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className={`login-page-container ${isVisible ? 'visible' : ''}`} style={{ display: "flex", height: "100vh", backgroundColor: "var(--background)", overflow: "hidden" }}>
+    <div className={`login-page-container ${isVisible ? 'visible' : ''}`} style={{ display: "flex", height: "100vh", backgroundColor: "var(--background)", overflow: "hidden", position: "relative" }}>
+      {/* Arrière-plan discret avec image, flou et dégradé */}
+      <div className="login-background"></div>
+      <div className="login-overlay"></div>
+
       {/* Left Column - Hero */}
       <div
         className="login-hero-section stagger-1"
@@ -71,14 +75,16 @@ export default function LoginPage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "40px",
-          background: "linear-gradient(135deg, #f8fafc 0%, rgba(20, 184, 166, 0.08) 100%)",
-          borderRight: "1px solid var(--border)",
+          background: "transparent",
+          borderRight: "1px solid rgba(255,255,255,0.3)",
+          position: "relative",
+          zIndex: 10
         }}
       >
         <div style={{ maxWidth: "560px", margin: "0 auto", position: "relative" }}>
           <div className="stagger-2" style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "24px" }}>
             <div className="logo-container" style={{ width: "64px", height: "64px", flexShrink: 0, transition: "transform 0.4s ease" }}>
-              <img src="/logo.jpg" alt="TSINJO AINA Logo" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", background: "white", boxShadow: "var(--shadow-sm)", border: "2px solid white" }} />
+              <img src="/logo.jpg" alt="TSINJO AINA Logo" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", background: "var(--surface)", boxShadow: "var(--shadow-sm)", border: "2px solid var(--surface)" }} />
             </div>
             <div>
               <h1 style={{ margin: 0, fontSize: "1.8rem", fontWeight: 700, color: "var(--text-main)", letterSpacing: "-0.02em" }}>
@@ -97,7 +103,7 @@ export default function LoginPage() {
               position: "relative",
               width: "100%",
               borderRadius: "20px",
-              background: "white",
+              background: "var(--surface)",
               border: "1px solid var(--border)",
               padding: "36px",
               marginBottom: "28px",
@@ -179,7 +185,7 @@ export default function LoginPage() {
           alignItems: "center",
           justifyContent: "center",
           padding: "32px",
-          backgroundColor: "#FFFFFF",
+          backgroundColor: "var(--surface)",
           overflowY: "auto",
           position: "relative",
           zIndex: 10
@@ -289,6 +295,24 @@ export default function LoginPage() {
       </div>
       
       <style dangerouslySetInnerHTML={{__html: `
+        /* --- Background Effects --- */
+        .login-background {
+          position: absolute;
+          top: -20px; left: -20px; right: -20px; bottom: -20px;
+          z-index: 1;
+          background-image: url('https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?q=80&w=2000&auto=format&fit=crop');
+          background-size: cover;
+          background-position: center;
+          filter: blur(8px) brightness(0.8);
+          opacity: 0.3;
+        }
+        .login-overlay {
+          position: absolute;
+          top: 0; left: 0; right: 0; bottom: 0;
+          z-index: 2;
+          background: linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(20, 184, 166, 0.15) 100%);
+        }
+
         /* --- Animations d'entrée (Fade In Slide Up) --- */
         .login-page-container {
           opacity: 0;
@@ -324,11 +348,11 @@ export default function LoginPage() {
           transform: translateY(-4px) scale(1.02);
           border-color: rgba(20, 184, 166, 0.4);
           box-shadow: 0 10px 15px -3px rgba(20, 184, 166, 0.1);
-          background: #ffffff;
+          background: var(--surface);
         }
         .interactive-card:hover .card-icon {
           background: var(--primary) !important;
-          color: white !important;
+          color: var(--text-on-primary) !important;
         }
         .interactive-card:hover .card-lucide-icon {
           animation: wiggle 0.5s ease-in-out;

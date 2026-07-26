@@ -153,7 +153,7 @@ export default function StatistiquesPage() {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px", marginTop: "10px" }}>
           
-          <div style={{ padding: "12px", background: "white", border: "1px solid var(--border)", borderRadius: "10px" }}>
+          <div style={{ padding: "12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px" }}>
             <span style={{ display: "block", color: "var(--muted)", fontSize: "0.85rem" }}>Gestion Simplifiée</span>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "4px" }}>
               <strong style={{ fontSize: "1.4rem" }}>{pctTraining("gestionSimplifiee")}%</strong>
@@ -174,7 +174,7 @@ export default function StatistiquesPage() {
             </div>
           </div>
 
-          <div style={{ padding: "12px", background: "white", border: "1px solid var(--border)", borderRadius: "10px" }}>
+          <div style={{ padding: "12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-md)" }}>
             <span style={{ display: "block", color: "var(--muted)", fontSize: "0.85rem" }}>🌾 Prod. Semences</span>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "4px" }}>
               <strong style={{ fontSize: "1.4rem" }}>{pctTraining("productionSemences")}%</strong>
@@ -182,7 +182,7 @@ export default function StatistiquesPage() {
             </div>
           </div>
 
-          <div style={{ padding: "12px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "10px" }}>
+          <div style={{ padding: "12px", background: "var(--warning-bg)", border: "1px solid var(--warning)", borderRadius: "10px" }}>
             <span style={{ display: "block", color: "#92400e", fontSize: "0.85rem", fontWeight: "600" }}>🍎 Nutrition (Global)</span>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "4px" }}>
               <strong style={{ fontSize: "1.4rem", color: "#92400e" }}>{totalMembers > 0 ? ((nutritionCount/totalMembers)*100).toFixed(0) : 0}%</strong>
@@ -194,7 +194,7 @@ export default function StatistiquesPage() {
             </div>
           </div>
 
-          <div style={{ padding: "12px", background: "white", border: "1px solid var(--border)", borderRadius: "10px" }}>
+          <div style={{ padding: "12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px" }}>
             <span style={{ display: "block", color: "var(--muted)", fontSize: "0.85rem" }}>🏺 Conserv. Produits</span>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "4px" }}>
               <strong style={{ fontSize: "1.4rem" }}>{pctTraining("conservationProduits")}%</strong>
@@ -202,7 +202,7 @@ export default function StatistiquesPage() {
             </div>
           </div>
 
-          <div style={{ padding: "12px", background: "white", border: "1px solid var(--border)", borderRadius: "10px" }}>
+          <div style={{ padding: "12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px" }}>
             <span style={{ display: "block", color: "var(--muted)", fontSize: "0.85rem" }}>🧪 Transf. Produits</span>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "4px" }}>
               <strong style={{ fontSize: "1.4rem" }}>{pctTraining("transformationProduits")}%</strong>
@@ -210,7 +210,7 @@ export default function StatistiquesPage() {
             </div>
           </div>
 
-          <div style={{ padding: "12px", background: "white", border: "1px solid var(--border)", borderRadius: "10px" }}>
+          <div style={{ padding: "12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px" }}>
             <span style={{ display: "block", color: "var(--muted)", fontSize: "0.85rem" }}>👥 Thématique Genre</span>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "4px" }}>
               <strong style={{ fontSize: "1.4rem" }}>{pctTraining("genre")}%</strong>
@@ -218,7 +218,7 @@ export default function StatistiquesPage() {
             </div>
           </div>
 
-          <div style={{ padding: "12px", background: "white", border: "1px solid var(--border)", borderRadius: "10px" }}>
+          <div style={{ padding: "12px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "10px" }}>
             <span style={{ display: "block", color: "var(--muted)", fontSize: "0.85rem" }}>⛈️ EPRACC</span>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: "4px" }}>
               <strong style={{ fontSize: "1.4rem" }}>{pctTraining("epracc")}%</strong>

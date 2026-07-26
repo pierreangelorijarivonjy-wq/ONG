@@ -1,68 +1,112 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* LIGHT THEME (Par défaut) */
-  --primary: #0F766E;
-  --secondary: #14B8A6;
+  /* --- PALETTE LIGHT --- */
+  /* Couleurs de base */
+  --primary: #0F766E;        /* Garder le vert de base */
   --primary-hover: #0d655e;
+  --secondary: #14B8A6;
   
-  --background: #f6f8fa; /* Gris très clair, Github-style */
-  --surface: #ffffff; /* Cartes et boîtes de dialogue blanches */
-  --background-alt: rgba(0, 0, 0, 0.04);
+  /* Surfaçage & Fonds */
+  --background: #F8FAFC;     /* Gris très clair */
+  --surface: #FFFFFF;        /* Cartes blanches */
+  --sidebar-bg: #F1F5F9;     /* Blanc cassé pour distinguer */
+  --navbar-bg: #FFFFFF;      /* Blanche */
   
-  --text-main: #1f2937; /* Gris très foncé, pas noir absolu */
-  --text-muted: #64748b; /* Gris moyen pour le texte secondaire */
+  /* Textes */
+  --text-main: #1E293B;      /* Gris foncé */
+  --text-muted: #64748B;     /* Texte secondaire gris */
+  --text-on-primary: #FFFFFF; 
   
-  --border: #e5e7eb;
+  /* Retours Spécifiques (Feedback/Semantic) */
+  --danger: #DC2626;
+  --danger-hover: #B91C1C;
+  --danger-bg: #fef2f2;
+  --danger-text: #991b1b;
   
-  --danger: #dc2626;
-  --danger-hover: #b91c1c;
-  --success: #16a34a;
-  --warning: #f59e0b;
-  --info: #3b82f6;
+  --success: #16A34A;
+  --success-bg: #dcfce7;
+  --success-text: #166534;
   
-  --nav-bg: #ffffff;
-  --sidebar-bg: #ffffff;
+  --warning: #F59E0B;
+  --warning-bg: #fef9c3;
+  --warning-text: #854d0e;
   
+  --info: #3B82F6;
+  --info-bg: #eff6ff;
+  --info-text: #1e40af;
+  
+  --female-bg: #fce7f3;
+  --female-text: #be185d;
+  --male-bg: #e0f2fe;
+  --male-text: #0369a1;
+  --neutral-bg: var(--background);
+  --neutral-text: var(--text-muted);
+  
+  /* Structure & Hover */
+  --border: #E2E8F0;
   --focus-ring: rgba(15, 118, 110, 0.4);
+  --row-hover: #F1F5F9;
+  
+  /* --- ESPACEMENTS & ELEVATIONS --- */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+  
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   
-  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  /* --- ANIMATIONS GLOBALES --- */
+  --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-[data-theme='dark'] {
-  /* DARK THEME */
-  --primary: #14B8A6; /* Légèrement plus clair pour un meilleur contraste en mode sombre */
-  --secondary: #0F766E;
-  --primary-hover: #0d9488;
+[data-theme="dark"] {
+  /* --- PALETTE DARK --- */
+  /* Motif Sémantique : Ne JAMAIS inverser bêtement les couleurs. Utiliser GitHub Dark / Notion comme référence */
   
-  --background: #111318; /* Gris très profond, type Linear/Odoo */
-  --surface: #1c1e24; /* Surface légèrement plus claire que le fond */
-  --background-alt: rgba(255, 255, 255, 0.05);
+  --background: #0f172a;       /* Gris bleu très foncé */
+  --surface: #1e293b;          /* Gris foncé (Cartes) */
+  --sidebar-bg: #0b1120;       /* Gris foncé légèrement différent */
+  --navbar-bg: #1e293b;        /* Gris foncé */
   
-  --text-main: #e2e8f0; /* Blanc cassé pour éviter l'éblouissement */
-  --text-muted: #94a3b8; /* Gris clair */
+  /* Textes (Excellents contrastes, jamais de blanc absolu) */
+  --text-main: #f8fafc;        /* Blanc cassé */
+  --text-muted: #94a3b8;       /* Gris clair */
+  --text-on-primary: #ffffff;
   
-  --border: #2d333b; /* Bordures sombres élégantes */
+  /* Structure globale */
+  --border: #334155;
+  --focus-ring: rgba(20, 184, 166, 0.5);
   
-  --danger: #ef4444;
-  --danger-hover: #dc2626;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --info: #60a5fa;
+  /* Semantics fixes */
+  --danger-bg: rgba(220, 38, 38, 0.15);
+  --danger-text: #fca5a5;
+  --success-bg: rgba(22, 163, 74, 0.15);
+  --success-text: #86efac;
+  --warning-bg: rgba(245, 158, 11, 0.15);
+  --warning-text: #fcd34d;
+  --info-bg: rgba(59, 130, 246, 0.15);
+  --info-text: #93c5fd;
+
+  --female-bg: rgba(219, 39, 119, 0.15);
+  --female-text: #f9a8d4;
+  --male-bg: rgba(2, 132, 199, 0.15);
+  --male-text: #7dd3fc;
+  --neutral-bg: rgba(30, 41, 59, 0.5); /* var(--surface) equivalent */
+  --neutral-text: #94a3b8;
   
-  --nav-bg: #1c1e24;
-  --sidebar-bg: #1c1e24;
+  --row-hover: #1e293b; /* Hover row for tables */
   
-  --focus-ring: rgba(20, 184, 166, 0.4);
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.25);
+  /* Les teintes principales (Primary/Semantic) peuvent rester similaires si leur contraste sur fond sombre est lisible,
+     on va juste ajuster la luminosité pour l'accessibilité si nécessaire, mais le vert TSINJO AINA reste */
+  --primary: #14B8A6;          /* Plus clair pour le dark mode */
+  --primary-hover: #0F766E;
+  
+  /* Ombres pour thème sombre (plus dures à cause de la faible luminance) */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
 }
 
 * {
@@ -81,7 +125,6 @@ body {
   min-height: 100vh;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 a {
@@ -121,7 +164,6 @@ a {
   padding: 24px;
   box-shadow: var(--shadow-md);
   margin-bottom: 24px;
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .section-heading {
@@ -226,7 +268,7 @@ label {
 
 .stat-card.accent {
   background: var(--primary);
-  color: white;
+  color: var(--text-on-primary);
   border-color: var(--primary);
 }
 
@@ -272,24 +314,6 @@ label {
   font-size: 0.8rem;
 }
 
-.button.edit {
-  background: var(--surface);
-  color: var(--primary);
-  border-color: var(--primary);
-}
-.button.edit:hover {
-  background: var(--primary);
-  color: white;
-}
-.button.danger.ghost {
-  background: transparent;
-  color: var(--danger);
-  border-color: var(--border);
-}
-.button.danger.ghost:hover {
-  background: #fef2f2;
-}
-
 .button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--focus-ring);
@@ -300,14 +324,16 @@ label {
   cursor: not-allowed;
 }
 
+/* Base Variants */
 .button.primary {
   background: var(--primary);
-  color: white;
+  color: var(--text-on-primary);
+  border-color: var(--primary);
   box-shadow: var(--shadow-sm);
 }
-
 .button.primary:hover:not(:disabled) {
   background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 .button.secondary {
@@ -316,9 +342,64 @@ label {
   border-color: var(--border);
   box-shadow: var(--shadow-sm);
 }
-
 .button.secondary:hover:not(:disabled) {
-  background: var(--background);
+  background: var(--row-hover);
+}
+
+.button.success {
+  background: var(--success);
+  color: #ffffff; /* always white on strong success btn */
+  border-color: var(--success);
+}
+.button.success:hover:not(:disabled) {
+  background: #15803d; 
+}
+
+.button.warning {
+  background: var(--warning);
+  color: #ffffff; /* always white on strong warning */
+  border-color: var(--warning);
+}
+.button.warning:hover:not(:disabled) {
+  background: #d97706; 
+}
+
+.button.danger {
+  background: var(--danger);
+  color: #ffffff;
+  border-color: var(--danger);
+}
+.button.danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+
+.button.outline {
+  background: transparent;
+  color: var(--text-main);
+  border-color: var(--border);
+}
+.button.outline:hover:not(:disabled) {
+  background: var(--row-hover);
+}
+
+/* Mixed / Ghost Variants */
+.button.edit {
+  background: var(--surface);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.button.edit:hover {
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+
+.button.danger.ghost {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--border);
+}
+.button.danger.ghost:hover {
+  background: var(--danger-bg);
 }
 
 /* ----------------------------------
@@ -331,7 +412,6 @@ label {
   box-shadow: var(--shadow-sm);
   background: var(--surface);
   width: 100%;
-  transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .data-table {
@@ -388,7 +468,7 @@ label {
 }
 
 .data-table tbody tr:hover {
-  background: #F8FAFC;
+  background: var(--row-hover);
 }
 
 .data-table tbody tr:last-child td {
@@ -516,28 +596,28 @@ label {
 
 .status-badge.valid,
 .status-pill {
-  background-color: #dcfce7;
-  color: #166534;
+  background-color: var(--success-bg);
+  color: var(--success-text);
 }
 
 .status-badge.pending {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .status-badge.success {
-  background-color: #fef9c3;
-  color: #854d0e;
+  background-color: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 .status-badge.neutral {
-  background-color: var(--background);
-  color: var(--text-muted);
+  background-color: var(--neutral-bg);
+  color: var(--neutral-text);
 }
 
 .pill-female {
-  background-color: #fce7f3;
-  color: #be185d;
+  background-color: var(--female-bg);
+  color: var(--female-text);
   font-size: 0.7rem;
   padding: 2px 6px;
   border-radius: 4px;
@@ -545,8 +625,8 @@ label {
 }
 
 .pill-male {
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: var(--male-bg);
+  color: var(--male-text);
   font-size: 0.7rem;
   padding: 2px 6px;
   border-radius: 4px;

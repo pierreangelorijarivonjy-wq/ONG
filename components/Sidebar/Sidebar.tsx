@@ -56,7 +56,7 @@ export default function Sidebar() {
         <div style={{
           width: "44px", height: "44px", flexShrink: 0
         }}>
-          <img src="/logo.jpg" alt="Logo" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", background: "white", boxShadow: "var(--shadow-sm)", border: "1.5px solid var(--border)" }} />
+          <img src="/logo.jpg" alt="Logo" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", background: "var(--surface)", boxShadow: "var(--shadow-sm)", border: "1.5px solid var(--border)" }} />
         </div>
         <div>
           <h2 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700, color: "var(--text-main)", letterSpacing: "-0.02em" }}>TSINJO AINA</h2>
@@ -84,19 +84,19 @@ export default function Sidebar() {
                   textDecoration: "none",
                   transition: "var(--transition)",
                   background: isActive ? "var(--primary)" : "transparent",
-                  color: isActive ? "#FFFFFF" : "var(--text-muted)",
+                  color: isActive ? "var(--text-on-primary)" : "var(--text-muted)",
                   fontWeight: isActive ? 600 : 500,
                 }}
                 className={isActive ? "sidebar-link-active" : "sidebar-link"}
               >
-                <Icon size={20} color={isActive ? "#FFFFFF" : "var(--text-muted)"} style={{ opacity: isActive ? 1 : 0.7 }} />
+                <Icon size={20} color={isActive ? "var(--text-on-primary)" : "var(--text-muted)"} style={{ opacity: isActive ? 1 : 0.7 }} />
                 <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
                   <span style={{ fontSize: "0.95rem" }}>{link.label}</span>
                 </div>
                 {link.badge !== undefined && link.badge > 0 && (
                   <span style={{
                     background: "var(--danger)",
-                    color: "white",
+                    color: "var(--text-on-primary)",
                     fontSize: "0.7rem",
                     fontWeight: 700,
                     padding: "2px 6px",
@@ -139,7 +139,7 @@ export default function Sidebar() {
       
       <style dangerouslySetInnerHTML={{__html: `
         .sidebar-link:hover {
-          background: rgba(15, 118, 110, 0.05) !important;
+          background: var(--focus-ring) !important;
           color: var(--primary) !important;
         }
         .sidebar-link:hover svg {
@@ -147,7 +147,7 @@ export default function Sidebar() {
           opacity: 1 !important;
         }
         .sidebar-link-danger:hover {
-          background: #fef2f2 !important;
+          background: var(--danger-bg) !important;
         }
       `}} />
     </aside>

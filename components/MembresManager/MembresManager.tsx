@@ -286,7 +286,7 @@ export default function MembresManager() {
               <select
                 value={selectedSoId}
                 onChange={(e) => setSelectedSoId(e.target.value)}
-                style={{ padding: "10px", borderRadius: "10px", border: "1px solid var(--border)", background: "white" }}
+                style={{ padding: "10px", borderRadius: "10px", border: "1px solid var(--border)", background: "var(--surface)" }}
               >
                 <option value="">Tous les Socio-Organisateurs (Global)</option>
                 {sosList.map((so) => (
@@ -302,7 +302,7 @@ export default function MembresManager() {
               <select
                 value={selectedCommune}
                 onChange={(e) => setSelectedCommune(e.target.value)}
-                style={{ padding: "10px", borderRadius: "10px", border: "1px solid var(--border)", background: "white" }}
+                style={{ padding: "10px", borderRadius: "10px", border: "1px solid var(--border)", background: "var(--surface)" }}
               >
                 <option value="">Toutes les communes</option>
                 {communesList.map((com) => (

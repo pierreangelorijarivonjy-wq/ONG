@@ -94,10 +94,10 @@ export default function NotificationsPanel() {
 
   const getIcon = (type: string) => {
     switch (type) {
-      case "success": return <CheckCircle2 size={16} style={{ color: "var(--success, #10b981)" }} />;
-      case "error": return <X size={16} style={{ color: "var(--danger, #ef4444)" }} />;
-      case "warning": return <AlertTriangle size={16} style={{ color: "var(--warning, #f59e0b)" }} />;
-      case "info": default: return <Info size={16} style={{ color: "var(--primary, #3b82f6)" }} />;
+      case "success": return <CheckCircle2 size={16} style={{ color: "var(--success)" }} />;
+      case "error": return <X size={16} style={{ color: "var(--danger)" }} />;
+      case "warning": return <AlertTriangle size={16} style={{ color: "var(--warning)" }} />;
+      case "info": default: return <Info size={16} style={{ color: "var(--primary)" }} />;
     }
   };
 
@@ -117,7 +117,7 @@ export default function NotificationsPanel() {
         <Bell size={22} />
         {unreadCount > 0 && (
           <span style={{
-            position: "absolute", top: "-4px", right: "-4px", background: "var(--danger, #ef4444)", color: "white",
+            position: "absolute", top: "-4px", right: "-4px", background: "var(--danger)", color: "var(--text-on-primary)",
             fontSize: "0.65rem", fontWeight: "bold", width: "16px", height: "16px", display: "grid", placeItems: "center", borderRadius: "50%"
           }}>
             {unreadCount}
@@ -164,7 +164,7 @@ export default function NotificationsPanel() {
             Object.entries(groupedNotifications).map(([dateGroup, items]) => (
               <div key={dateGroup}>
                 <div style={{
-                  padding: "8px 16px", background: "var(--background-alt, rgba(0,0,0,0.02))",
+                  padding: "8px 16px", background: "var(--sidebar-bg)",
                   fontSize: "0.75rem", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.5px"
                 }}>
                   {dateGroup}

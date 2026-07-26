@@ -56,9 +56,9 @@ export default function ParametresPage() {
       <div style={{ display: "grid", gap: "20px" }}>
 
         {/* Panel Factory Reset Card */}
-        <div className="panel" style={{ borderColor: "#fee2e2", backgroundColor: "#fffaf9" }}>
+        <div className="panel" style={{ borderColor: "var(--danger)", backgroundColor: "var(--danger-bg)" }}>
           <div className="panel-header">
-            <h3 style={{ color: "#991b1b" }}>Zone de danger - Maintenance</h3>
+            <h3 style={{ color: "var(--danger)" }}>Zone de danger - Maintenance</h3>
           </div>
           <div style={{ marginTop: "10px" }}>
             <p className="section-copy" style={{ color: "#7f1d1d", fontSize: "0.9rem" }}>
