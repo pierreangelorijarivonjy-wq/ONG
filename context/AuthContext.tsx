@@ -15,6 +15,9 @@ interface AuthContextType {
   addUser: (user: Omit<User, "id" | "created_at" | "updated_at">) => void;
   updateUser: (user: User) => void;
   deleteUser: (id: number) => void;
+  deletedUsers: User[];
+  restoreUser: (id: number) => void;
+  permanentlyDeleteUser: (id: number) => void;
   resetUsers: () => void;
 }
 
@@ -100,7 +103,11 @@ const defaultUsers: User[] = [
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
+  
+  const users = allUsers.filter(u => !u.deleted);
+  const deletedUsers = allUsers.filter(u => u.deleted);
+
   const [allowChefProjetExport, setAllowChefProjetExport] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
 
@@ -125,10 +132,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (needsMigration) {
           localStorage.setItem("tsinjo_users", JSON.stringify(activeUsers));
         }
-        setUsers(activeUsers);
+        setAllUsers(activeUsers);
       } else {
         localStorage.setItem("tsinjo_users", JSON.stringify(defaultUsers));
-        setUsers(defaultUsers);
+        setAllUsers(defaultUsers);
       }
 
       const storedSession = localStorage.getItem("tsinjo_auth_session");
@@ -180,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const user = users.find(
       (u) =>
         (u.username.toLowerCase() === ident || u.email.toLowerCase() === ident) &&
-        u.mot_de_passe === mot_de_passe
+        u.mot_de_passe === mot_de_passe && !u.deleted
     );
 
     if (user) {
@@ -219,8 +226,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       created_at: now,
       updated_at: now,
     };
-    const updated = [...users, created];
-    setUsers(updated);
+    const updated = [...allUsers, created];
+    setAllUsers(updated);
     saveUsersToStorage(updated);
     logActivity(
       currentUser,
@@ -231,10 +238,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateUser = (updatedUser: User) => {
     const now = new Date().toISOString();
-    const updatedList = users.map((u) =>
+    const updatedList = allUsers.map((u) =>
       u.id === updatedUser.id ? { ...updatedUser, updated_at: now } : u
     );
-    setUsers(updatedList);
+    setAllUsers(updatedList);
     saveUsersToStorage(updatedList);
     
     // Log user updates
@@ -249,27 +256,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteUser = (id: number) => {
-    // Avoid self-deletion of currently logged user
     if (currentUser && currentUser.id === id) {
       alert("Impossible de supprimer votre propre compte actif.");
       return;
     }
-    const target = users.find((u) => u.id === id);
+    const target = allUsers.find((u) => u.id === id);
     if (!target) return;
 
-    const updatedList = users.filter((u) => u.id !== id);
-    setUsers(updatedList);
+    const now = new Date().toISOString();
+    const updatedList = allUsers.map((u) => 
+      u.id === id ? { ...u, deleted: true, deletedAt: now, deletedBy: currentUser?.id } : u
+    );
+    setAllUsers(updatedList);
     saveUsersToStorage(updatedList);
     
     logActivity(
       currentUser,
       "Suppression utilisateur",
-      `Suppression du compte utilisateur @${target.username} par l'administrateur.`
+      `${currentUser?.prenom || "L'administrateur"} a placé l'utilisateur @${target.username} dans la corbeille.`
+    );
+  };
+
+  const restoreUser = (id: number) => {
+    const target = allUsers.find((u) => u.id === id);
+    if (!target) return;
+
+    const updatedList = allUsers.map((u) => 
+      u.id === id ? { ...u, deleted: false, deletedAt: undefined, deletedBy: undefined } : u
+    );
+    setAllUsers(updatedList);
+    saveUsersToStorage(updatedList);
+    
+    logActivity(
+      currentUser,
+      "Restauration utilisateur",
+      `${currentUser?.prenom || "L'administrateur"} a restauré l'utilisateur @${target.username} depuis la corbeille.`
+    );
+  };
+
+  const permanentlyDeleteUser = (id: number) => {
+    const target = allUsers.find((u) => u.id === id);
+    if (!target) return;
+
+    const updatedList = allUsers.filter((u) => u.id !== id);
+    setAllUsers(updatedList);
+    saveUsersToStorage(updatedList);
+    
+    logActivity(
+      currentUser,
+      "Suppression définitive utilisateur",
+      `${currentUser?.prenom || "L'administrateur"} a supprimé définitivement l'utilisateur @${target.username}.`
     );
   };
 
   const resetUsers = () => {
-    setUsers(defaultUsers);
+    setAllUsers(defaultUsers);
     localStorage.setItem("tsinjo_users", JSON.stringify(defaultUsers));
     setAllowChefProjetExport(true);
     localStorage.setItem("tsinjo_allow_chef_export", JSON.stringify(true));
@@ -302,6 +343,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         addUser,
         updateUser,
         deleteUser,
+        deletedUsers,
+        restoreUser,
+        permanentlyDeleteUser,
         resetUsers,
       }}
     >

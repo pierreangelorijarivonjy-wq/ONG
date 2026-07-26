@@ -3,16 +3,23 @@
 import { useMemo, useState } from "react";
 import Card from "@/components/Card/Card";
 import Modal from "@/components/Modal/Modal";
+import ConfirmDialog from "@/components/Modal/ConfirmDialog";
 import { useSearch } from "@/components/Layout/SearchContext";
+import { useNotification } from "@/context/NotificationContext";
+import Button from "@/components/UI/Button";
 import { useData } from "@/context/DataContext";
 import { Member } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { hasPermission } from "@/lib/permissions";
+import PrintLayout from "@/components/PrintLayout/PrintLayout";
 
 export default function MembresManager() {
   const { members, addMember, updateMember, deleteMember } = useData();
   const { searchQuery } = useSearch();
   const { currentUser, users } = useAuth();
+  const { addNotification } = useNotification();
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const canAdd = hasPermission(currentUser, "ajouter");
   const canEdit = hasPermission(currentUser, "modifier");
@@ -170,15 +177,25 @@ export default function MembresManager() {
     setDeleteCandidate(member);
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!deleteCandidate) return;
+    setIsDeleting(true);
+    await new Promise(r => setTimeout(r, 600)); // Delai artificiel pour l'UX
     deleteMember(deleteCandidate.id);
+    addNotification(`Membre placé dans la corbeille.`, "success");
+    setIsDeleting(false);
     setDeleteCandidate(null);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!formValues.name.trim()) return;
+    if (!formValues.name.trim()) {
+      addNotification("Le nom est obligatoire.", "warning");
+      return;
+    }
+
+    setIsSaving(true);
+    await new Promise(r => setTimeout(r, 600));
 
     // Compute training validations
     const agro = formFormations.eau && formFormations.sol && formFormations.vegetaux;
@@ -206,6 +223,7 @@ export default function MembresManager() {
         formations,
         autonome: auto,
       });
+      addNotification(`Modifications enregistrées.`, "success");
     } else {
       const nextId = Math.max(0, ...members.map((m) => m.id)) + 1;
       addMember({
@@ -214,8 +232,10 @@ export default function MembresManager() {
         formations,
         autonome: auto,
       });
+      addNotification(`Membre ajouté avec succès.`, "success");
     }
 
+    setIsSaving(false);
     setIsModalOpen(false);
   }
 
@@ -251,13 +271,15 @@ export default function MembresManager() {
     downloadLink.click();
     downloadLink.remove();
     URL.revokeObjectURL(downloadUrl);
+    
+    addNotification("Export CSV terminé avec succès.", "success");
   }
 
   return (
     <>
       {/* Dynamic Filters for supervisor / admin roles */}
       {canViewAllRegion && (
-        <div className="panel" style={{ marginBottom: "20px" }}>
+        <div className="panel no-print" style={{ marginBottom: "20px" }}>
           <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1 1 200px" }}>
               <span style={{ fontSize: "0.85rem", fontWeight: "600" }}>Supervision : Socio-Organisateur (SO)</span>
@@ -309,22 +331,24 @@ export default function MembresManager() {
         <div className="table-actions">
           <div className="page-actions">
             {canAdd && (
-              <button className="button primary" onClick={openAddModal}>
+              <Button onClick={openAddModal}>
                 + Ajouter un membre
-              </button>
+              </Button>
             )}
             {canPrint && (
-              <button className="button ghost" onClick={handlePrint}>
+              <Button variant="ghost" onClick={handlePrint}>
                 Imprimer
-              </button>
+              </Button>
             )}
             {canExport && (
-              <button className="button ghost" onClick={handleExport}>
+              <Button variant="ghost" onClick={handleExport}>
                 Exporter CSV
-              </button>
+              </Button>
             )}
           </div>
         </div>
+
+        <PrintLayout title="Registre Général des Membres" totalRecords={filteredMembers.length} />
 
         <table className="data-table">
           <thead>
@@ -337,7 +361,7 @@ export default function MembresManager() {
               <th>Agroécologie</th>
               <th>Nutrition</th>
               <th>Autonome</th>
-              <th className="actions-heading">Actions</th>
+              <th className="actions-heading no-print">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -355,26 +379,26 @@ export default function MembresManager() {
                 <td>{m.responsabilite || "Simple membre"}</td>
                 <td>
                   {m.formations.agroecologie ? (
-                    <span className="status-badge valid">🌱 Validé</span>
+                    <span className="status-badge valid"><span className="emoji-icon">🌱</span> Validé</span>
                   ) : (
                     <span className="status-badge pending">Non validé</span>
                   )}
                 </td>
                 <td>
                   {m.formations.nutrition ? (
-                    <span className="status-badge valid">🍎 Validé</span>
+                    <span className="status-badge valid"><span className="emoji-icon">🍎</span> Validé</span>
                   ) : (
                     <span className="status-badge pending">Non validé</span>
                   )}
                 </td>
                 <td>
                   {m.autonome ? (
-                    <span className="status-badge success">🏆 Autonome</span>
+                    <span className="status-badge success"><span className="emoji-icon">🏆</span> Autonome</span>
                   ) : (
                     <span className="status-badge neutral">-</span>
                   )}
                 </td>
-                <td>
+                <td className="no-print">
                   <div className="row-actions">
                     <button className="button edit small" onClick={() => setDetailsMember(m)}>
                       Fiche Details
@@ -622,12 +646,12 @@ export default function MembresManager() {
             </div>
 
             <div className="modal-actions" style={{ borderTop: "1px solid var(--border)", paddingTop: "14px" }}>
-              <button type="button" className="button ghost" onClick={() => setIsModalOpen(false)}>
+              <Button variant="ghost" type="button" onClick={() => setIsModalOpen(false)} disabled={isSaving}>
                 Annuler
-              </button>
-              <button type="submit" className="button primary">
+              </Button>
+              <Button variant="primary" type="submit" isLoading={isSaving}>
                 Enregistrer
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
@@ -742,21 +766,13 @@ export default function MembresManager() {
       ) : null}
 
       {/* CONFIRM DELETE */}
-      {deleteCandidate ? (
-        <Modal title="" onClose={() => setDeleteCandidate(null)}>
-          <div className="confirm-body">
-            <p>Voulez-vous vraiment supprimer le membre "{deleteCandidate.name}" ?</p>
-            <div className="confirm-actions">
-              <button type="button" className="button ghost" onClick={() => setDeleteCandidate(null)}>
-                Non
-              </button>
-              <button type="button" className="button danger" onClick={confirmDelete}>
-                Oui, Supprimer
-              </button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
+      <ConfirmDialog
+        isOpen={!!deleteCandidate}
+        itemName={deleteCandidate?.name}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteCandidate(null)}
+        isConfirming={isDeleting}
+      />
     </>
   );
 }

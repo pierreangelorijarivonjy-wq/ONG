@@ -4,9 +4,17 @@ import React, { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { User, RoleApplicatif } from "@/lib/types";
 import Modal from "@/components/Modal/Modal";
+import ConfirmDialog from "@/components/Modal/ConfirmDialog";
+import Button from "@/components/UI/Button";
+import { useNotification } from "@/context/NotificationContext";
 
 export default function UsersPage() {
   const { users, addUser, updateUser, deleteUser, currentUser } = useAuth();
+  const { addNotification } = useNotification();
+  
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<User | null>(null);
@@ -59,65 +67,78 @@ export default function UsersPage() {
     setIsModalOpen(true);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!formValues.nom || !formValues.username || !formValues.email) {
-      alert("Veuillez remplir les informations obligatoires (Nom, Identifiant, Email).");
+      addNotification("Veuillez remplir les informations obligatoires (Nom, Identifiant, Email).", "warning");
       return;
     }
+
+    setIsSaving(true);
+    await new Promise(r => setTimeout(r, 600));
 
     if (selectedUser) {
       updateUser({
         ...selectedUser,
         ...formValues,
       });
+      addNotification("Utilisateur mis à jour.", "success");
     } else {
       if (!formValues.mot_de_passe) {
-        alert("Veuillez saisir un mot de passe initial pour le nouvel utilisateur.");
+        addNotification("Veuillez saisir un mot de passe initial pour le nouvel utilisateur.", "warning");
+        setIsSaving(false);
         return;
       }
       addUser(formValues);
+      addNotification("Membres d'équipe ajouté avec succès.", "success");
     }
+    
+    setIsSaving(false);
     setIsModalOpen(false);
   }
 
   function handleToggleActif(user: User) {
     if (currentUser?.id === user.id) {
-      alert("Vous ne pouvez pas désactiver votre propre compte actif.");
+      addNotification("Vous ne pouvez pas désactiver votre propre compte actif.", "error");
       return;
     }
     updateUser({
       ...user,
       actif: !user.actif,
     });
+    addNotification(`L'utilisateur @${user.username} est maintenant ${!user.actif ? "actif" : "inactif"}.`, "info");
   }
 
   function handleResetPassword(user: User) {
     const newPass = prompt(`Saisissez le nouveau mot de passe pour @${user.username} :`, `${user.username}123`);
     if (newPass !== null) {
       if (!newPass.trim()) {
-        alert("Le mot de passe ne peut pas être vide.");
+        addNotification("Le mot de passe ne peut pas être vide.", "warning");
         return;
       }
       updateUser({
         ...user,
         mot_de_passe: newPass.trim(),
       });
-      alert(`Le mot de passe pour ${user.nom} a été réinitialisé à : ${newPass.trim()}`);
+      addNotification(`Le mot de passe pour @${user.username} a été réinitialisé.`, "success");
     }
   }
 
   function handleDelete(user: User) {
     if (currentUser?.id === user.id) {
-      alert("Vous ne pouvez pas supprimer votre propre compte actif.");
+      addNotification("Vous ne pouvez pas supprimer votre propre compte actif.", "error");
       return;
     }
     setDeleteCandidate(user);
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!deleteCandidate) return;
+    setIsDeleting(true);
+    await new Promise(r => setTimeout(r, 600));
     deleteUser(deleteCandidate.id);
+    addNotification(`Utilisateur @${deleteCandidate.username} placé dans la corbeille.`, "success");
+    setIsDeleting(false);
     setDeleteCandidate(null);
   }
 
@@ -128,9 +149,9 @@ export default function UsersPage() {
           <p className="eyebrow">Sécurité & Équipe</p>
           <h2>Gestion des Utilisateurs ({users.length})</h2>
         </div>
-        <button className="button primary" onClick={openAddModal}>
+        <Button variant="primary" onClick={openAddModal}>
           + Créer un utilisateur
-        </button>
+        </Button>
       </div>
 
       <p className="section-copy" style={{ marginBottom: "20px" }}>
@@ -384,33 +405,25 @@ export default function UsersPage() {
             </div>
 
             <div className="modal-actions" style={{ borderTop: "1px solid var(--border)", paddingTop: "14px", marginTop: "10px" }}>
-              <button type="button" className="button ghost" onClick={() => setIsModalOpen(false)}>
+              <Button variant="ghost" type="button" onClick={() => setIsModalOpen(false)} disabled={isSaving}>
                 Annuler
-              </button>
-              <button type="submit" className="button primary">
+              </Button>
+              <Button variant="primary" type="submit" isLoading={isSaving}>
                 Enregistrer
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
       ) : null}
 
       {/* CONFIRM DELETE */}
-      {deleteCandidate ? (
-        <Modal title="" onClose={() => setDeleteCandidate(null)}>
-          <div className="confirm-body">
-            <p>Voulez-vous vraiment supprimer le compte de "{deleteCandidate.nom} {deleteCandidate.prenom}" (@{deleteCandidate.username}) ?</p>
-            <div className="confirm-actions">
-              <button type="button" className="button ghost" onClick={() => setDeleteCandidate(null)}>
-                Annuler
-              </button>
-              <button type="button" className="button danger" onClick={confirmDelete}>
-                Supprimer de la base
-              </button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
+      <ConfirmDialog
+        isOpen={!!deleteCandidate}
+        itemName={`@${deleteCandidate?.username}`}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteCandidate(null)}
+        isConfirming={isDeleting}
+      />
     </section>
   );
 }

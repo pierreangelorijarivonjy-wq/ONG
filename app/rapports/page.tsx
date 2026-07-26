@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import Card from "@/components/Card/Card";
+import PrintLayout from "@/components/PrintLayout/PrintLayout";
 
 export default function RapportsPage() {
   const { members, groups, networks } = useData();
@@ -143,7 +144,7 @@ export default function RapportsPage() {
 
   return (
     <section className="page-section">
-      <div className="section-heading with-actions">
+      <div className="section-heading with-actions no-print">
         <div>
           <p className="eyebrow">Supervision & Consolidation</p>
           <h2>Rapports et Analyses Globales</h2>
@@ -158,12 +159,12 @@ export default function RapportsPage() {
         </div>
       </div>
 
-      <p className="section-copy" style={{ marginBottom: "20px" }}>
+      <p className="section-copy no-print" style={{ marginBottom: "20px" }}>
         Utilisez les filtres ci-dessous pour filtrer les indicateurs de l'ONG par Socio-Organisateur responsable et par Commune d'intervention.
       </p>
 
       {/* FILTER BAR PANEL */}
-      <div className="panel" style={{ marginBottom: "24px" }}>
+      <div className="panel no-print" style={{ marginBottom: "24px" }}>
         <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
           <label style={{ display: "flex", flexDirection: "column", gap: "6px", flex: "1 1 240px" }}>
             <span style={{ fontSize: "0.85rem", fontWeight: "600" }}>Socio-Organisateur (SO) responsable</span>
@@ -198,6 +199,8 @@ export default function RapportsPage() {
           </label>
         </div>
       </div>
+
+      <PrintLayout title="Rapports et Analyses Globales" />
 
       {/* STATS TILES */}
       <div className="stats-grid" style={{ marginBottom: "24px" }}>

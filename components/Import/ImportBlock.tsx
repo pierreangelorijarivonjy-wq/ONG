@@ -4,6 +4,9 @@ import React, { useState } from "react";
 import * as XLSX from "xlsx";
 import { useData } from "@/context/DataContext";
 import { Member, SolidariteGroup, Network } from "@/lib/types";
+import { useNotification } from "@/context/NotificationContext";
+import Button from "@/components/UI/Button";
+import ConfirmDialog from "@/components/Modal/ConfirmDialog";
 
 function isCellChecked(val: any): boolean {
   if (val === null || val === undefined) return false;
@@ -13,9 +16,15 @@ function isCellChecked(val: any): boolean {
 
 export default function ImportBlock() {
   const { importExcelData, resetData } = useData();
+  const { addNotification } = useNotification();
+  
   const [fileName, setFileName] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+  
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
 
   function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -33,12 +42,15 @@ export default function ImportBlock() {
     event.preventDefault();
     setStatus("Lecture du fichier...");
     setError(null);
+    setIsImporting(true);
 
     const input = event.currentTarget.querySelector("input[type=file]") as HTMLInputElement | null;
     const file = input?.files?.[0];
     if (!file) {
       setError("Aucun fichier sélectionné.");
       setStatus(null);
+      addNotification("Aucun fichier sélectionné.", "warning");
+      setIsImporting(false);
       return;
     }
 
@@ -247,37 +259,66 @@ export default function ImportBlock() {
 
         // Save imported state
         importExcelData(parsedMembers, parsedGroups, parsedNetworks);
-        setStatus(
-          `Importation réussie : ${parsedMembers.length} membres, ${parsedGroups.length} groupes et ${parsedNetworks.length} réseaux importés.`
-        );
+        
+        // Simuler un léger délai pour que l'utilisateur perçoive l'état de chargement UX
+        setTimeout(() => {
+          setStatus(
+            `Importation réussie : ${parsedMembers.length} membres, ${parsedGroups.length} groupes et ${parsedNetworks.length} réseaux importés.`
+          );
+          addNotification("Importation terminée avec succès.", "success");
+          setIsImporting(false);
+        }, 1000);
+        
       } catch (err: any) {
         console.error(err);
         setError(`Erreur lors de l'analyse : ${err?.message || "Format invalide"}`);
+        addNotification("Échec de l'importation.", "error");
         setStatus(null);
+        setIsImporting(false);
       }
     };
     reader.readAsArrayBuffer(file);
+  }
+
+  async function confirmReset() {
+    setIsResetting(true);
+    await new Promise(r => setTimeout(r, 800)); // Artificial delay UX
+    resetData();
+    addNotification("Bases de données réinitialisées par défaut.", "info");
+    setIsResetting(false);
+    setShowResetConfirm(false);
   }
 
   return (
     <div className="import-block">
       <form className="upload-form" onSubmit={handleSubmit}>
         <label className="upload-input-label">
-          <input type="file" accept=".xlsx,.xls" onChange={handleFile} />
+          <input type="file" accept=".xlsx,.xls" onChange={handleFile} disabled={isImporting} />
           <span className="upload-text">Sélectionner un fichier Excel (.xlsx, .xls)</span>
         </label>
         {fileName ? <p className="upload-file">Fichier sélectionné : {fileName}</p> : null}
         <div style={{ display: "flex", gap: "10px", marginTop: "14px" }}>
-          <button type="submit" className="button primary" disabled={!fileName}>
+          <Button type="submit" variant="primary" disabled={!fileName} isLoading={isImporting}>
             Valider l’import
-          </button>
-          <button type="button" className="button ghost" onClick={resetData}>
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setShowResetConfirm(true)} disabled={isImporting}>
             Réinitialiser par défaut
-          </button>
+          </Button>
         </div>
       </form>
-      {status ? <p className="section-copy" style={{ color: "var(--accent)" }}>{status}</p> : null}
+      
+      {status && !isImporting ? <p className="section-copy" style={{ color: "var(--primary)" }}>{status}</p> : null}
       {error ? <p className="section-copy" style={{ color: "var(--danger)" }}>{error}</p> : null}
+
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Réinitialiser l'application"
+        message="Vous êtes sur le point de réinitialiser toutes les données vers les données exemples ('Factory default'). Toutes les nouvelles entrées seront supprimées. Cette action est irréversible."
+        type="danger"
+        onConfirm={confirmReset}
+        onCancel={() => setShowResetConfirm(false)}
+        isConfirming={isResetting}
+      />
     </div>
   );
 }

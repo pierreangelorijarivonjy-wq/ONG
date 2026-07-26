@@ -2,6 +2,7 @@
 
 import Card from "@/components/Card/Card";
 import { useData } from "@/context/DataContext";
+import PrintLayout from "@/components/PrintLayout/PrintLayout";
 
 export default function StatistiquesPage() {
   const { members, groups, networks } = useData();
@@ -52,13 +53,15 @@ export default function StatistiquesPage() {
 
   return (
     <section className="page-section">
-      <div className="section-heading">
+      <div className="section-heading no-print">
         <div>
           <p className="eyebrow">Rapports d'impact</p>
           <h2>Statistiques de Performance</h2>
         </div>
         <button className="button ghost" onClick={handlePrint}>Imprimer le rapport</button>
       </div>
+
+      <PrintLayout title="Rapport des Statistiques de Performance" />
 
       {/* Overview stats */}
       <div className="stats-grid" style={{ marginBottom: "24px" }}>

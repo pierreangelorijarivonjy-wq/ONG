@@ -2,16 +2,24 @@
 
 import { useMemo, useState } from "react";
 import Modal from "@/components/Modal/Modal";
+import ConfirmDialog from "@/components/Modal/ConfirmDialog";
 import { useSearch } from "@/components/Layout/SearchContext";
+import { useNotification } from "@/context/NotificationContext";
+import Button from "@/components/UI/Button";
 import { useData } from "@/context/DataContext";
 import { Network } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { hasPermission } from "@/lib/permissions";
+import PrintLayout from "@/components/PrintLayout/PrintLayout";
 
 export default function ReseauxPage() {
   const { searchQuery } = useSearch();
   const { networks, addNetwork, updateNetwork, deleteNetwork } = useData();
   const { currentUser } = useAuth();
+  const { addNotification } = useNotification();
+  
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const canAdd = hasPermission(currentUser, "ajouter");
   const canEdit = hasPermission(currentUser, "modifier");
@@ -87,15 +95,25 @@ export default function ReseauxPage() {
     setDeleteCandidate(network);
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!deleteCandidate) return;
+    setIsDeleting(true);
+    await new Promise(r => setTimeout(r, 600));
     deleteNetwork(deleteCandidate.name);
+    addNotification("Réseau placé dans la corbeille.", "success");
+    setIsDeleting(false);
     setDeleteCandidate(null);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!formValues.name.trim()) return;
+    if (!formValues.name.trim()) {
+      addNotification("Le nom du réseau est obligatoire.", "warning");
+      return;
+    }
+
+    setIsSaving(true);
+    await new Promise(r => setTimeout(r, 600));
 
     // Convert comma string to list of groups
     const gsMembers = formValues.gsMembersString
@@ -117,10 +135,13 @@ export default function ReseauxPage() {
 
     if (selectedNetwork) {
       updateNetwork(selectedNetwork.name, networkPayload);
+      addNotification("Réseau mis à jour avec succès.", "success");
     } else {
       addNetwork(networkPayload);
+      addNotification("Réseau créé avec succès.", "success");
     }
 
+    setIsSaving(false);
     setIsModalOpen(false);
   }
 
@@ -154,6 +175,8 @@ export default function ReseauxPage() {
     downloadLink.click();
     downloadLink.remove();
     URL.revokeObjectURL(downloadUrl);
+    
+    addNotification("Export CSV terminé avec succès.", "success");
   }
 
   return (
@@ -168,24 +191,25 @@ export default function ReseauxPage() {
       <div className="section-actions">
         <div className="page-actions">
           {canAdd && (
-            <button className="button primary" onClick={openAddModal}>
+            <Button onClick={openAddModal}>
               + Nouveau réseau
-            </button>
+            </Button>
           )}
           {canPrint && (
-            <button className="button ghost" onClick={handlePrint}>
+            <Button variant="ghost" onClick={handlePrint}>
               Imprimer
-            </button>
+            </Button>
           )}
           {canExport && (
-            <button className="button ghost" onClick={handleExport}>
+            <Button variant="ghost" onClick={handleExport}>
               Exporter CSV
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       <div className="table-wrapper">
+        <PrintLayout title="Réseaux d'Appartenance" totalRecords={filteredNetworks.length} />
         {filteredNetworks.length > 0 ? (
           <table className="data-table">
             <thead>
@@ -197,7 +221,7 @@ export default function ReseauxPage() {
                 <th>Ménages</th>
                 <th>Indicateurs</th>
                 <th>Statut</th>
-                <th className="actions-heading">Actions</th>
+                <th className="actions-heading no-print">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -225,12 +249,12 @@ export default function ReseauxPage() {
                   </td>
                   <td>
                     {network.autonome ? (
-                      <span className="status-badge success">🏆 Autonome</span>
+                      <span className="status-badge success"><span className="emoji-icon">🏆</span> Autonome</span>
                     ) : (
                       <span className="status-badge pending">Accompagné</span>
                     )}
                   </td>
-                  <td>
+                  <td className="no-print">
                     {canEdit || canDelete ? (
                       <div className="row-actions">
                         {canEdit && (
@@ -345,32 +369,24 @@ export default function ReseauxPage() {
             </div>
 
             <div className="modal-actions" style={{ borderTop: "1px solid var(--border)", paddingTop: "14px" }}>
-              <button type="button" className="button ghost" onClick={() => setIsModalOpen(false)}>
+              <Button variant="ghost" type="button" onClick={() => setIsModalOpen(false)} disabled={isSaving}>
                 Annuler
-              </button>
-              <button type="submit" className="button primary">
+              </Button>
+              <Button variant="primary" type="submit" isLoading={isSaving}>
                 Enregistrer
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>
       ) : null}
 
-      {deleteCandidate ? (
-        <Modal title="" onClose={() => setDeleteCandidate(null)}>
-          <div className="confirm-body">
-            <p>Voulez-vous vraiment supprimer le réseau "{deleteCandidate.name}" ?</p>
-            <div className="confirm-actions">
-              <button type="button" className="button ghost" onClick={() => setDeleteCandidate(null)}>
-                Non
-              </button>
-              <button type="button" className="button danger" onClick={confirmDelete}>
-                Oui, Supprimer
-              </button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
+      <ConfirmDialog
+        isOpen={!!deleteCandidate}
+        itemName={deleteCandidate?.name}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteCandidate(null)}
+        isConfirming={isDeleting}
+      />
     </section>
   );
 }

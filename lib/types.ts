@@ -39,6 +39,9 @@ export interface Member {
   formations: Formations;
   autonome: boolean; // Validé si toutes les formations obligatoires sont true
   created_by?: number;
+  deleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: number;
 }
 
 export interface SolidariteGroup {
@@ -50,6 +53,9 @@ export interface SolidariteGroup {
   hommesCount: number;
   menagesCount: number;
   created_by?: number;
+  deleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: number;
 }
 
 export interface Network {
@@ -63,6 +69,9 @@ export interface Network {
   devPlan: boolean;
   autonome: boolean;
   created_by?: number;
+  deleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: number;
 }
 
 export type RoleApplicatif = "ADMINISTRATEUR_SYSTEME" | "SAISIE" | "CONSULTATION" | "VALIDATION";
@@ -82,5 +91,8 @@ export interface User {
   commune: string;
   created_at: string;
   updated_at: string;
+  deleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: number;
 }
 

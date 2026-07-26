@@ -24,6 +24,15 @@ interface DataContextType {
   addNetwork: (network: Network) => void;
   updateNetwork: (oldName: string, updatedNetwork: Network) => void;
   deleteNetwork: (networkName: string) => void;
+  deletedMembers: Member[];
+  deletedGroups: SolidariteGroup[];
+  deletedNetworks: Network[];
+  restoreMember: (id: number) => void;
+  permanentlyDeleteMember: (id: number) => void;
+  restoreGroup: (name: string) => void;
+  permanentlyDeleteGroup: (name: string) => void;
+  restoreNetwork: (name: string) => void;
+  permanentlyDeleteNetwork: (name: string) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -203,25 +212,49 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const filteredMembers = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.role_applicatif === "SAISIE") {
-      return members.filter((m) => m.created_by === currentUser.id);
+      return members.filter((m) => m.created_by === currentUser.id && !m.deleted);
     }
-    return members;
+    return members.filter(m => !m.deleted);
+  }, [members, currentUser]);
+
+  const deletedMembers = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role_applicatif === "SAISIE") {
+      return members.filter((m) => m.created_by === currentUser.id && m.deleted);
+    }
+    return members.filter(m => m.deleted);
   }, [members, currentUser]);
 
   const filteredGroups = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.role_applicatif === "SAISIE") {
-      return groups.filter((g) => g.created_by === currentUser.id);
+      return groups.filter((g) => g.created_by === currentUser.id && !g.deleted);
     }
-    return groups;
+    return groups.filter(g => !g.deleted);
+  }, [groups, currentUser]);
+
+  const deletedGroups = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role_applicatif === "SAISIE") {
+      return groups.filter((g) => g.created_by === currentUser.id && g.deleted);
+    }
+    return groups.filter(g => g.deleted);
   }, [groups, currentUser]);
 
   const filteredNetworks = useMemo(() => {
     if (!currentUser) return [];
     if (currentUser.role_applicatif === "SAISIE") {
-      return networks.filter((n) => n.created_by === currentUser.id);
+      return networks.filter((n) => n.created_by === currentUser.id && !n.deleted);
     }
-    return networks;
+    return networks.filter(n => !n.deleted);
+  }, [networks, currentUser]);
+
+  const deletedNetworks = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.role_applicatif === "SAISIE") {
+      return networks.filter((n) => n.created_by === currentUser.id && n.deleted);
+    }
+    return networks.filter(n => n.deleted);
   }, [networks, currentUser]);
 
   // Save changes to localStorage
@@ -328,14 +361,44 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const target = members.find(m => m.id === memberId);
     if (!target) return;
 
-    const updated = members.filter((m) => m.id !== memberId);
+    const updated = members.map((m) => m.id === memberId ? { ...m, deleted: true, deletedAt: new Date().toISOString(), deletedBy: currentUser?.id } : m);
     setMembers(updated);
     saveToStorage(updated, groups, networks);
 
     logActivity(
       currentUser,
       "Suppression membre",
-      `Suppression définitive du membre "${target.name}".`
+      `${currentUser?.prenom || "Un utilisateur"} a placé le membre "${target.name}" dans la corbeille.`
+    );
+  };
+
+  const restoreMember = (memberId: number) => {
+    const target = members.find(m => m.id === memberId);
+    if (!target) return;
+
+    const updated = members.map((m) => m.id === memberId ? { ...m, deleted: false, deletedAt: undefined, deletedBy: undefined } : m);
+    setMembers(updated);
+    saveToStorage(updated, groups, networks);
+
+    logActivity(
+      currentUser,
+      "Restauration membre",
+      `${currentUser?.prenom || "Un utilisateur"} a restauré le membre "${target.name}" depuis la corbeille.`
+    );
+  };
+
+  const permanentlyDeleteMember = (memberId: number) => {
+    const target = members.find(m => m.id === memberId);
+    if (!target) return;
+
+    const updated = members.filter((m) => m.id !== memberId);
+    setMembers(updated);
+    saveToStorage(updated, groups, networks);
+
+    logActivity(
+      currentUser,
+      "Suppression définitive",
+      `${currentUser?.prenom || "Un utilisateur"} a supprimé définitivement le membre "${target.name}".`
     );
   };
 
@@ -367,14 +430,47 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteGroup = (groupName: string) => {
-    const updated = groups.filter((g) => g.name !== groupName);
+    const target = groups.find(g => g.name === groupName);
+    if (!target) return;
+    
+    const updated = groups.map((g) => g.name === groupName ? { ...g, deleted: true, deletedAt: new Date().toISOString(), deletedBy: currentUser?.id } : g);
     setGroups(updated);
     saveToStorage(members, updated, networks);
 
     logActivity(
       currentUser,
       "Suppression groupe",
-      `Suppression du groupe de solidarité "${groupName}".`
+      `${currentUser?.prenom || "Un utilisateur"} a placé le groupe "${groupName}" dans la corbeille.`
+    );
+  };
+
+  const restoreGroup = (groupName: string) => {
+    const target = groups.find(g => g.name === groupName);
+    if (!target) return;
+
+    const updated = groups.map((g) => g.name === groupName ? { ...g, deleted: false, deletedAt: undefined, deletedBy: undefined } : g);
+    setGroups(updated);
+    saveToStorage(members, updated, networks);
+
+    logActivity(
+      currentUser,
+      "Restauration groupe",
+      `${currentUser?.prenom || "Un utilisateur"} a restauré le groupe "${groupName}" depuis la corbeille.`
+    );
+  };
+
+  const permanentlyDeleteGroup = (groupName: string) => {
+    const target = groups.find(g => g.name === groupName);
+    if (!target) return;
+
+    const updated = groups.filter((g) => g.name !== groupName);
+    setGroups(updated);
+    saveToStorage(members, updated, networks);
+
+    logActivity(
+      currentUser,
+      "Suppression définitive",
+      `${currentUser?.prenom || "Un utilisateur"} a supprimé définitivement le groupe "${groupName}".`
     );
   };
 
@@ -406,14 +502,47 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteNetwork = (networkName: string) => {
-    const updated = networks.filter((n) => n.name !== networkName);
+    const target = networks.find(n => n.name === networkName);
+    if (!target) return;
+
+    const updated = networks.map((n) => n.name === networkName ? { ...n, deleted: true, deletedAt: new Date().toISOString(), deletedBy: currentUser?.id } : n);
     setNetworks(updated);
     saveToStorage(members, groups, updated);
 
     logActivity(
       currentUser,
       "Suppression réseau",
-      `Suppression du réseau de solidarité "${networkName}".`
+      `${currentUser?.prenom || "Un utilisateur"} a placé le réseau "${networkName}" dans la corbeille.`
+    );
+  };
+
+  const restoreNetwork = (networkName: string) => {
+    const target = networks.find(n => n.name === networkName);
+    if (!target) return;
+
+    const updated = networks.map((n) => n.name === networkName ? { ...n, deleted: false, deletedAt: undefined, deletedBy: undefined } : n);
+    setNetworks(updated);
+    saveToStorage(members, groups, updated);
+
+    logActivity(
+      currentUser,
+      "Restauration réseau",
+      `${currentUser?.prenom || "Un utilisateur"} a restauré le réseau "${networkName}" depuis la corbeille.`
+    );
+  };
+
+  const permanentlyDeleteNetwork = (networkName: string) => {
+    const target = networks.find(n => n.name === networkName);
+    if (!target) return;
+
+    const updated = networks.filter((n) => n.name !== networkName);
+    setNetworks(updated);
+    saveToStorage(members, groups, updated);
+
+    logActivity(
+      currentUser,
+      "Suppression définitive",
+      `${currentUser?.prenom || "Un utilisateur"} a supprimé définitivement le réseau "${networkName}".`
     );
   };
 
@@ -438,6 +567,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         addNetwork,
         updateNetwork,
         deleteNetwork,
+        deletedMembers,
+        deletedGroups,
+        deletedNetworks,
+        restoreMember,
+        permanentlyDeleteMember,
+        restoreGroup,
+        permanentlyDeleteGroup,
+        restoreNetwork,
+        permanentlyDeleteNetwork,
       }}
     >
       {children}

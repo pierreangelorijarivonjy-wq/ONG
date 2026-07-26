@@ -3,10 +3,14 @@
 import React, { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import Modal from "@/components/Modal/Modal";
+import Button from "@/components/UI/Button";
+import { useNotification } from "@/context/NotificationContext";
 
 export default function ProfilePage() {
   const { currentUser, logout, updateUser } = useAuth();
+  const { addNotification } = useNotification();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Form edit values
   const [nom, setNom] = useState(currentUser?.nom || "");
@@ -19,13 +23,17 @@ export default function ProfilePage() {
     return null;
   }
 
-  function handleSave(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!currentUser) return;
     if (!nom || !email || !password) {
-      alert("Veuillez remplir tous les champs obligatoires.");
+      addNotification("Veuillez remplir tous les champs obligatoires.", "warning");
       return;
     }
+    
+    setIsSaving(true);
+    await new Promise(r => setTimeout(r, 600));
+
     updateUser({
       id: currentUser.id,
       username: currentUser.username,
@@ -41,8 +49,10 @@ export default function ProfilePage() {
       telephone,
       mot_de_passe: password,
     });
+    
+    addNotification("Profil mis à jour avec succès !", "success");
+    setIsSaving(false);
     setIsEditModalOpen(false);
-    alert("Profil mis à jour avec succès !");
   }
 
   return (
@@ -107,12 +117,12 @@ export default function ProfilePage() {
         </div>
 
         <div className="profile-actions" style={{ marginTop: "32px", borderTop: "1px solid var(--border)", paddingTop: "20px", display: "flex", gap: "12px" }}>
-          <button className="button primary" onClick={() => setIsEditModalOpen(true)}>
+          <Button variant="primary" onClick={() => setIsEditModalOpen(true)}>
             Modifier mon profil
-          </button>
-          <button className="button ghost danger" onClick={logout}>
+          </Button>
+          <Button variant="danger" onClick={logout}>
             Se déconnecter
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -176,12 +186,12 @@ export default function ProfilePage() {
             </div>
 
             <div className="modal-actions" style={{ borderTop: "1px solid var(--border)", paddingTop: "14px", marginTop: "14px" }}>
-              <button type="button" className="button ghost" onClick={() => setIsEditModalOpen(false)}>
+              <Button variant="ghost" type="button" onClick={() => setIsEditModalOpen(false)} disabled={isSaving}>
                 Annuler
-              </button>
-              <button type="submit" className="button primary">
+              </Button>
+              <Button variant="primary" type="submit" isLoading={isSaving}>
                 Mettre à jour
-              </button>
+              </Button>
             </div>
           </form>
         </Modal>

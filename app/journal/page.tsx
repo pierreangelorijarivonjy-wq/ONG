@@ -4,12 +4,19 @@ import React, { useState, useEffect } from "react";
 import { getActivityLogs, clearActivityLogs, ActivityLog } from "@/lib/activityLogger";
 import { useAuth } from "@/context/AuthContext";
 import { hasPermission } from "@/lib/permissions";
+import ConfirmDialog from "@/components/Modal/ConfirmDialog";
+import Button from "@/components/UI/Button";
+import { useNotification } from "@/context/NotificationContext";
 
 export default function JournalPage() {
   const { currentUser } = useAuth();
+  const { addNotification } = useNotification();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [filterAction, setFilterAction] = useState("");
   const [filterUser, setFilterUser] = useState("");
+  
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
 
   const loadLogs = () => {
     setLogs(getActivityLogs());
@@ -25,14 +32,14 @@ export default function JournalPage() {
     };
   }, []);
 
-  const handleClear = () => {
-    const isConfirmed = confirm(
-      "Êtes-vous sûr de vouloir vider l'ensemble du journal d'activité de l'application ? Cette action est irréversible."
-    );
-    if (isConfirmed) {
-      clearActivityLogs();
-    }
-  };
+  async function handleClearConfirm() {
+    setIsClearing(true);
+    await new Promise((r) => setTimeout(r, 600));
+    clearActivityLogs();
+    addNotification("Le journal d'activité a été vidé.", "success");
+    setIsClearing(false);
+    setShowClearConfirm(false);
+  }
 
   const filteredLogs = logs.filter((log) => {
     const matchesAction = !filterAction || log.action === filterAction;
@@ -60,9 +67,9 @@ export default function JournalPage() {
           <h2>Journal d'Activité Système ({filteredLogs.length})</h2>
         </div>
         <div>
-          <button className="button danger" onClick={handleClear} disabled={logs.length === 0}>
+          <Button variant="danger" onClick={() => setShowClearConfirm(true)} disabled={logs.length === 0}>
             Vider le journal
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -197,6 +204,16 @@ export default function JournalPage() {
           </p>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={showClearConfirm}
+        title="Vider le journal"
+        message="Êtes-vous sûr de vouloir vider l'ensemble du journal d'activité de l'application ? Cette action est irréversible et supprimera tout l'historique d'audit."
+        type="danger"
+        onConfirm={handleClearConfirm}
+        onCancel={() => setShowClearConfirm(false)}
+        isConfirming={isClearing}
+      />
     </section>
   );
 }

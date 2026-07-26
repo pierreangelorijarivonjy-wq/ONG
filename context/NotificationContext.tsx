@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect } from "react";
+import { CheckCircle2, Info, AlertTriangle, XCircle, X } from "lucide-react";
 
 export type NotificationType = "success" | "error" | "info" | "warning";
 
@@ -18,6 +19,20 @@ interface NotificationContextType {
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
+const ICON_MAP = {
+  success: <CheckCircle2 size={20} color="#10b981" />,
+  info: <Info size={20} color="#3b82f6" />,
+  warning: <AlertTriangle size={20} color="#f59e0b" />,
+  error: <XCircle size={20} color="#ef4444" />,
+};
+
+const BORDER_MAP = {
+  success: "4px solid #10b981",
+  info: "4px solid #3b82f6",
+  warning: "4px solid #f59e0b",
+  error: "4px solid #ef4444",
+};
+
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationInfo[]>([]);
 
@@ -31,7 +46,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setNotifications((prev) => [...prev, { id, message, type }]);
       setTimeout(() => {
         removeNotification(id);
-      }, 5000);
+      }, 3500); // Disparait après 3.5s
     },
     [removeNotification]
   );
@@ -39,59 +54,74 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   return (
     <NotificationContext.Provider value={{ notifications, addNotification, removeNotification }}>
       {children}
-      {/* Toast Render */}
+      {/* Toast Render Top-Right */}
       <div
         style={{
           position: "fixed",
-          bottom: "20px",
-          right: "20px",
+          top: "24px",
+          right: "24px",
           display: "flex",
           flexDirection: "column",
-          gap: "10px",
+          gap: "12px",
           zIndex: 9999,
+          pointerEvents: "none", /* Allow clicking through container */
         }}
       >
         {notifications.map((n) => (
           <div
             key={n.id}
             style={{
-              padding: "12px 20px",
-              borderRadius: "8px",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-              color: "white",
-              fontSize: "0.9rem",
-              background:
-                n.type === "success"
-                  ? "#10b981"
-                  : n.type === "error"
-                  ? "#ef4444"
-                  : n.type === "warning"
-                  ? "#f59e0b"
-                  : "#3b82f6",
+              padding: "16px",
+              borderRadius: "var(--radius-lg)",
+              boxShadow: "var(--shadow-lg)",
+              background: "var(--surface)",
+              color: "var(--text-main)",
+              fontSize: "0.95rem",
+              fontWeight: 500,
               display: "flex",
-              justifyContent: "space-between",
               alignItems: "center",
-              minWidth: "250px",
+              gap: "12px",
+              minWidth: "300px",
+              maxWidth: "400px",
+              borderLeft: BORDER_MAP[n.type],
+              border: "1px solid var(--border)",
+              borderLeftWidth: "4px",
+              pointerEvents: "auto", /* Allow interacting with toast */
+              animation: "toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards",
             }}
           >
-            <span>{n.message}</span>
+            <div style={{ flexShrink: 0, display: "flex" }}>
+              {ICON_MAP[n.type]}
+            </div>
+            <span style={{ flex: 1 }}>{n.message}</span>
             <button
               onClick={() => removeNotification(n.id)}
               style={{
                 background: "transparent",
                 border: "none",
-                color: "white",
+                color: "var(--text-muted)",
                 cursor: "pointer",
-                marginLeft: "15px",
-                padding: "2px",
-                opacity: 0.8,
+                padding: "4px",
+                display: "grid",
+                placeItems: "center",
+                borderRadius: "var(--radius-sm)",
+                transition: "var(--transition)",
               }}
+              onMouseOver={(e) => (e.currentTarget.style.background = "var(--background)")}
+              onMouseOut={(e) => (e.currentTarget.style.background = "transparent")}
             >
-              ✕
+              <X size={16} />
             </button>
           </div>
         ))}
       </div>
+      
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes toastSlideIn {
+          from { opacity: 0; transform: translateX(100%) scale(0.95); }
+          to { opacity: 1; transform: translateX(0) scale(1); }
+        }
+      `}} />
     </NotificationContext.Provider>
   );
 }
