@@ -47,6 +47,26 @@
   --border: #E2E8F0;
   --focus-ring: rgba(15, 118, 110, 0.4);
   --row-hover: #F1F5F9;
+  --btn-hover: #E2E8F0;    /* Hover pour boutons secondaires/outline */
+  --btn-active: #CBD5E1;   /* État actif/pressed */
+  
+  /* Rôles Applicatifs */
+  --role-admin-bg: #fef2f2;
+  --role-admin-text: #991b1b;
+  --role-validation-bg: #fef9c3;
+  --role-validation-text: #854d0e;
+  --role-saisie-bg: #dcfce7;
+  --role-saisie-text: #166534;
+  --role-consultation-bg: #eff6ff;
+  --role-consultation-text: #1e40af;
+
+  /* Pilules d'action (Journal) */
+  --action-danger-bg: #fef2f2;
+  --action-danger-text: #991b1b;
+  --action-success-bg: #dcfce7;
+  --action-success-text: #166534;
+  --action-neutral-bg: #F1F5F9;
+  --action-neutral-text: #475569;
   
   /* --- ESPACEMENTS & ELEVATIONS --- */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -97,6 +117,26 @@
   --neutral-text: #94a3b8;
   
   --row-hover: #1e293b; /* Hover row for tables */
+  --btn-hover: #334155;    /* Hover boutons secondaires dark */
+  --btn-active: #3f4f6a;   /* État actif/pressed dark */
+
+  /* Rôles Applicatifs (dark) */
+  --role-admin-bg: rgba(220, 38, 38, 0.15);
+  --role-admin-text: #fca5a5;
+  --role-validation-bg: rgba(245, 158, 11, 0.15);
+  --role-validation-text: #fcd34d;
+  --role-saisie-bg: rgba(22, 163, 74, 0.15);
+  --role-saisie-text: #86efac;
+  --role-consultation-bg: rgba(59, 130, 246, 0.15);
+  --role-consultation-text: #93c5fd;
+
+  /* Pilules d'action (Journal dark) */
+  --action-danger-bg: rgba(220, 38, 38, 0.15);
+  --action-danger-text: #fca5a5;
+  --action-success-bg: rgba(22, 163, 74, 0.15);
+  --action-success-text: #86efac;
+  --action-neutral-bg: rgba(30, 41, 59, 0.7);
+  --action-neutral-text: #94a3b8;
   
   /* Les teintes principales (Primary/Semantic) peuvent rester similaires si leur contraste sur fond sombre est lisible,
      on va juste ajuster la luminosité pour l'accessibilité si nécessaire, mais le vert TSINJO AINA reste */
@@ -343,7 +383,10 @@ label {
   box-shadow: var(--shadow-sm);
 }
 .button.secondary:hover:not(:disabled) {
-  background: var(--row-hover);
+  background: var(--btn-hover);
+}
+.button.secondary:active:not(:disabled) {
+  background: var(--btn-active);
 }
 
 .button.success {
@@ -379,7 +422,10 @@ label {
   border-color: var(--border);
 }
 .button.outline:hover:not(:disabled) {
-  background: var(--row-hover);
+  background: var(--btn-hover);
+}
+.button.outline:active:not(:disabled) {
+  background: var(--btn-active);
 }
 
 /* Mixed / Ghost Variants */
@@ -631,6 +677,99 @@ label {
   padding: 2px 6px;
   border-radius: 4px;
   font-weight: 600;
+}
+
+/* ----------------------------------
+   Role Badges (Rôles Applicatifs)
+----------------------------------- */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.role-badge.admin {
+  background: var(--role-admin-bg);
+  color: var(--role-admin-text);
+}
+.role-badge.validation {
+  background: var(--role-validation-bg);
+  color: var(--role-validation-text);
+}
+.role-badge.saisie {
+  background: var(--role-saisie-bg);
+  color: var(--role-saisie-text);
+}
+.role-badge.consultation {
+  background: var(--role-consultation-bg);
+  color: var(--role-consultation-text);
+}
+
+/* Pilule de statut actif/inactif cliquable */
+.status-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: var(--transition);
+  letter-spacing: 0.01em;
+}
+.status-toggle.actif {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+.status-toggle.actif:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+.status-toggle.inactif {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.status-toggle.inactif:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+/* Pilule identifiant "Vous" */
+.self-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-left: 8px;
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+/* Action pills pour le journal */
+.action-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.action-pill.danger {
+  background: var(--action-danger-bg);
+  color: var(--action-danger-text);
+}
+.action-pill.success {
+  background: var(--action-success-bg);
+  color: var(--action-success-text);
+}
+.action-pill.neutral {
+  background: var(--action-neutral-bg);
+  color: var(--action-neutral-text);
 }
 
 /* ----------------------------------

@@ -139,26 +139,15 @@ export default function JournalPage() {
                   </td>
                   <td>
                     <span
-                      className="status-badge"
-                      style={{
-                        background:
-                          log.userRole === "ADMINISTRATEUR_SYSTEME"
-                            ? "#fee2e2"
-                            : log.userRole === "CONSULTATION"
-                            ? "#e0f2fe"
-                            : log.userRole === "SAISIE"
-                            ? "#d1fae5"
-                            : "#fef3c7",
-                        color:
-                          log.userRole === "ADMINISTRATEUR_SYSTEME"
-                            ? "#991b1b"
-                            : log.userRole === "CONSULTATION"
-                            ? "#0369a1"
-                            : log.userRole === "SAISIE"
-                            ? "#065f46"
-                            : "#92400e",
-                        fontSize: "0.75rem",
-                      }}
+                      className={`role-badge ${
+                        log.userRole === "ADMINISTRATEUR_SYSTEME"
+                          ? "admin"
+                          : log.userRole === "CONSULTATION"
+                          ? "consultation"
+                          : log.userRole === "SAISIE"
+                          ? "saisie"
+                          : "validation"
+                      }`}
                     >
                       {log.userRole === "ADMINISTRATEUR_SYSTEME"
                         ? "Administrateur"
@@ -171,22 +160,13 @@ export default function JournalPage() {
                   </td>
                   <td>
                     <span
-                      className="status-pill small-pill"
-                      style={{
-                        background:
-                          log.action.includes("Suppression")
-                            ? "#fee2e2"
-                            : log.action.includes("Création") || log.action.includes("Import")
-                            ? "#d1fae5"
-                            : "#f1f5f9",
-                        color:
-                          log.action.includes("Suppression")
-                            ? "#991b1b"
-                            : log.action.includes("Création") || log.action.includes("Import")
-                            ? "#065f46"
-                            : "#475569",
-                        fontSize: "0.8rem",
-                      }}
+                      className={`action-pill ${
+                        log.action.includes("Suppression")
+                          ? "danger"
+                          : log.action.includes("Création") || log.action.includes("Import")
+                          ? "success"
+                          : "neutral"
+                      }`}
                     >
                       {log.action}
                     </span>

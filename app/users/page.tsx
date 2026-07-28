@@ -180,10 +180,7 @@ export default function UsersPage() {
                     {user.nom} {user.prenom}
                   </strong>
                   {currentUser?.id === user.id && (
-                    <span
-                      className="status-pill small-pill"
-                      style={{ background: "#e0f2fe", color: "#0369a1", marginLeft: "8px" }}
-                    >
+                    <span className="self-pill">
                       Vous
                     </span>
                   )}
@@ -203,25 +200,15 @@ export default function UsersPage() {
                 </td>
                 <td>
                   <span
-                    className="status-badge"
-                    style={{
-                      background:
-                        user.role_applicatif === "ADMINISTRATEUR_SYSTEME"
-                          ? "#fee2e2"
-                          : user.role_applicatif === "CONSULTATION"
-                          ? "#e0f2fe"
-                          : user.role_applicatif === "SAISIE"
-                          ? "#d1fae5"
-                          : "#fef3c7",
-                      color:
-                        user.role_applicatif === "ADMINISTRATEUR_SYSTEME"
-                          ? "#991b1b"
-                          : user.role_applicatif === "CONSULTATION"
-                          ? "#0369a1"
-                          : user.role_applicatif === "SAISIE"
-                          ? "#065f46"
-                          : "#92400e",
-                    }}
+                    className={`role-badge ${
+                      user.role_applicatif === "ADMINISTRATEUR_SYSTEME"
+                        ? "admin"
+                        : user.role_applicatif === "CONSULTATION"
+                        ? "consultation"
+                        : user.role_applicatif === "SAISIE"
+                        ? "saisie"
+                        : "validation"
+                    }`}
                   >
                     {user.role_applicatif === "ADMINISTRATEUR_SYSTEME"
                       ? "Administrateur"
@@ -236,13 +223,7 @@ export default function UsersPage() {
                   <button
                     type="button"
                     onClick={() => handleToggleActif(user)}
-                    className="status-badge valid"
-                    style={{
-                      cursor: "pointer",
-                      border: "none",
-                      backgroundColor: user.actif ? "#d1fae5" : "#fee2e2",
-                      color: user.actif ? "#065f46" : "#991b1b",
-                    }}
+                    className={`status-toggle ${user.actif ? "actif" : "inactif"}`}
                     title={user.actif ? "Cliquez pour désactiver" : "Cliquez pour activer"}
                   >
                     {user.actif ? "✓ Actif" : "✗ Inactif"}

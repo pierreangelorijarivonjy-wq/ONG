@@ -263,9 +263,9 @@ export default function LoginPage() {
 
             {errorMsg && (
               <div className="error-animate" style={{
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                color: "var(--danger)",
+                background: "var(--danger-bg)",
+                border: "1px solid var(--danger)",
+                color: "var(--danger-text)",
                 padding: "10px 14px",
                 borderRadius: "var(--radius-md)",
                 fontSize: "0.85rem",
