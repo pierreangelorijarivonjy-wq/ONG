@@ -180,11 +180,15 @@ export default function MembresManager() {
   async function confirmDelete() {
     if (!deleteCandidate) return;
     setIsDeleting(true);
-    await new Promise(r => setTimeout(r, 600)); // Delai artificiel pour l'UX
-    deleteMember(deleteCandidate.id);
-    addNotification(`Membre placé dans la corbeille.`, "success");
-    setIsDeleting(false);
-    setDeleteCandidate(null);
+    try {
+      await deleteMember(deleteCandidate.id);
+      addNotification(`Membre placé dans la corbeille.`, "success");
+      setDeleteCandidate(null);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la suppression.", "error");
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -193,9 +197,6 @@ export default function MembresManager() {
       addNotification("Le nom est obligatoire.", "warning");
       return;
     }
-
-    setIsSaving(true);
-    await new Promise(r => setTimeout(r, 600));
 
     // Compute training validations
     const agro = formFormations.eau && formFormations.sol && formFormations.vegetaux;
@@ -216,27 +217,32 @@ export default function MembresManager() {
       nutrition: nutri,
     };
 
-    if (selectedMember) {
-      updateMember({
-        ...selectedMember,
-        ...formValues,
-        formations,
-        autonome: auto,
-      });
-      addNotification(`Modifications enregistrées.`, "success");
-    } else {
-      const nextId = Math.max(0, ...members.map((m) => m.id)) + 1;
-      addMember({
-        id: nextId,
-        ...formValues,
-        formations,
-        autonome: auto,
-      });
-      addNotification(`Membre ajouté avec succès.`, "success");
+    setIsSaving(true);
+    try {
+      if (selectedMember) {
+        await updateMember({
+          ...selectedMember,
+          ...formValues,
+          formations,
+          autonome: auto,
+        });
+        addNotification(`Modifications enregistrées.`, "success");
+      } else {
+        const nextId = Math.max(0, ...members.map((m) => m.id)) + 1;
+        await addMember({
+          id: nextId,
+          ...formValues,
+          formations,
+          autonome: auto,
+        });
+        addNotification(`Membre ajouté avec succès.`, "success");
+      }
+      setIsModalOpen(false);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de l'enregistrement.", "error");
+    } finally {
+      setIsSaving(false);
     }
-
-    setIsSaving(false);
-    setIsModalOpen(false);
   }
 
   function handlePrint() {

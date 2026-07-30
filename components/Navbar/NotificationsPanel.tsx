@@ -1,52 +1,75 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Bell, CheckCircle2, AlertTriangle, AlertCircle, Info, X } from "lucide-react";
+import { Bell, CheckCircle2, AlertTriangle, X, Info } from "lucide-react";
+import { activityService } from "@/services/activity.service";
+import { ActivityLog } from "@/lib/activityLogger";
 
-// Mock des notifications pour démontrer l'UI selon les exigences
-const MOCK_NOTIFICATIONS = [
-  {
-    id: 1,
-    title: "Import Excel terminé",
-    message: "250 membres importés",
-    time: "Il y a 2 minutes",
-    type: "success",
-    dateGroup: "Aujourd'hui",
-    link: "/import",
-  },
-  {
-    id: 2,
-    title: "Membre ajouté",
-    message: "Rakoto Rabe",
-    time: "10:25",
-    type: "info",
-    dateGroup: "Aujourd'hui",
-    link: "/membres",
-  },
-  {
-    id: 3,
-    title: "Données incomplètes",
-    message: "12 membres sans numéro CIN",
-    time: "09:15",
-    type: "warning",
-    dateGroup: "Aujourd'hui",
-    link: "/membres",
-  },
-  {
-    id: 4,
-    title: "Erreur de synchronisation",
-    message: "Échec de l'export des données",
-    time: "Hier • 16:45",
-    type: "error",
-    dateGroup: "Hier",
-    link: "/parametres",
-  },
-];
+// Adapter un ActivityLog en notification affichable
+function toNotif(log: ActivityLog) {
+  const type = log.action.includes("Suppression")
+    ? "error"
+    : log.action.includes("Création") || log.action.includes("Import") || log.action.includes("Restauration")
+    ? "success"
+    : log.action.includes("Erreur")
+    ? "warning"
+    : "info";
+
+  const link =
+    log.action.includes("membre")
+      ? "/membres"
+      : log.action.includes("groupe")
+      ? "/groupes"
+      : log.action.includes("réseau")
+      ? "/reseaux"
+      : log.action.includes("Import")
+      ? "/import"
+      : "/journal";
+
+  return {
+    id: log.id,
+    title: log.action,
+    message: log.details,
+    time: new Date(log.timestamp).toLocaleTimeString("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+    type,
+    dateGroup: isToday(log.timestamp) ? "Aujourd'hui" : "Récent",
+    link,
+  };
+}
+
+function isToday(ts: string): boolean {
+  const d = new Date(ts);
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
 
 export default function NotificationsPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [hasRead, setHasRead] = useState(false);
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<ReturnType<typeof toNotif>[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  // Charger les 10 dernières activités comme notifications
+  const loadNotifications = async () => {
+    try {
+      const logs = await activityService.getAll();
+      setNotifications(logs.slice(0, 10).map(toNotif));
+    } catch {
+      // silently fail — pas critique pour l'UX
+    }
+  };
+
+  useEffect(() => {
+    loadNotifications();
+    window.addEventListener("tsinjo_activity_logged", loadNotifications);
+    return () => window.removeEventListener("tsinjo_activity_logged", loadNotifications);
+  }, []);
 
   const unreadCount = hasRead ? 0 : notifications.length;
 
@@ -90,6 +113,7 @@ export default function NotificationsPanel() {
 
   const clearAll = () => {
     setNotifications([]);
+    setHasRead(true);
   };
 
   const getIcon = (type: string) => {
@@ -120,7 +144,7 @@ export default function NotificationsPanel() {
             position: "absolute", top: "-4px", right: "-4px", background: "var(--danger)", color: "var(--text-on-primary)",
             fontSize: "0.65rem", fontWeight: "bold", width: "16px", height: "16px", display: "grid", placeItems: "center", borderRadius: "50%"
           }}>
-            {unreadCount}
+            {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
@@ -140,12 +164,12 @@ export default function NotificationsPanel() {
       }}>
         {/* En-tête */}
         <div style={{ padding: "16px", borderBottom: "1px solid var(--border)", background: "var(--background)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>Notifications</h4>
+          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>Activité récente</h4>
           {notifications.length > 0 && (
             <button onClick={clearAll} style={{
               background: "none", border: "none", color: "var(--text-muted)", fontSize: "0.8rem", cursor: "pointer", padding: "4px 8px", borderRadius: "4px"
             }} className="hoverable-btn">
-              Tout effacer
+              Fermer
             </button>
           )}
         </div>
@@ -157,7 +181,7 @@ export default function NotificationsPanel() {
               <div style={{ display: "flex", justifyContent: "center", marginBottom: "12px", opacity: 0.5 }}>
                 <Bell size={40} />
               </div>
-              <p style={{ margin: 0, fontWeight: 500, color: "var(--text-main)" }}>Aucune notification</p>
+              <p style={{ margin: 0, fontWeight: 500, color: "var(--text-main)" }}>Aucune activité</p>
               <p style={{ margin: "4px 0 0", fontSize: "0.9rem" }}>Vous êtes à jour.</p>
             </div>
           ) : (
@@ -187,7 +211,7 @@ export default function NotificationsPanel() {
                         {notif.title}
                       </div>
                       <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "8px" }}>
-                        {notif.message}
+                        {notif.message.length > 60 ? notif.message.slice(0, 60) + "…" : notif.message}
                       </div>
                       <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", opacity: 0.8 }}>
                         {notif.time}
@@ -203,10 +227,10 @@ export default function NotificationsPanel() {
         {/* Footer */}
         {notifications.length > 0 && (
           <div style={{ padding: "12px", borderTop: "1px solid var(--border)", background: "var(--background)", textAlign: "center" }}>
-            <Link href="/notifications" onClick={() => setIsOpen(false)} style={{
+            <Link href="/journal" onClick={() => setIsOpen(false)} style={{
               display: "inline-block", fontSize: "0.85rem", fontWeight: 600, color: "var(--primary, #3b82f6)", textDecoration: "none"
             }}>
-              Voir tout
+              Voir le journal complet
             </Link>
           </div>
         )}

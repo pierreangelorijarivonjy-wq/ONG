@@ -75,52 +75,55 @@ export default function UsersPage() {
     }
 
     setIsSaving(true);
-    await new Promise(r => setTimeout(r, 600));
-
-    if (selectedUser) {
-      updateUser({
-        ...selectedUser,
-        ...formValues,
-      });
-      addNotification("Utilisateur mis à jour.", "success");
-    } else {
-      if (!formValues.mot_de_passe) {
-        addNotification("Veuillez saisir un mot de passe initial pour le nouvel utilisateur.", "warning");
-        setIsSaving(false);
-        return;
+    try {
+      if (selectedUser) {
+        await updateUser({
+          ...selectedUser,
+          ...formValues,
+        });
+        addNotification("Utilisateur mis à jour.", "success");
+      } else {
+        if (!formValues.mot_de_passe) {
+          addNotification("Veuillez saisir un mot de passe initial pour le nouvel utilisateur.", "warning");
+          return;
+        }
+        await addUser(formValues);
+        addNotification("Membre d'équipe ajouté avec succès.", "success");
       }
-      addUser(formValues);
-      addNotification("Membres d'équipe ajouté avec succès.", "success");
+      setIsModalOpen(false);
+    } catch (err: any) {
+      addNotification(err.message || "Une erreur est survenue.", "error");
+    } finally {
+      setIsSaving(false);
     }
-    
-    setIsSaving(false);
-    setIsModalOpen(false);
   }
 
-  function handleToggleActif(user: User) {
+  async function handleToggleActif(user: User) {
     if (currentUser?.id === user.id) {
       addNotification("Vous ne pouvez pas désactiver votre propre compte actif.", "error");
       return;
     }
-    updateUser({
-      ...user,
-      actif: !user.actif,
-    });
-    addNotification(`L'utilisateur @${user.username} est maintenant ${!user.actif ? "actif" : "inactif"}.`, "info");
+    try {
+      await updateUser({ ...user, actif: !user.actif });
+      addNotification(`L'utilisateur @${user.username} est maintenant ${!user.actif ? "actif" : "inactif"}.`, "info");
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la mise à jour.", "error");
+    }
   }
 
-  function handleResetPassword(user: User) {
+  async function handleResetPassword(user: User) {
     const newPass = prompt(`Saisissez le nouveau mot de passe pour @${user.username} :`, `${user.username}123`);
     if (newPass !== null) {
       if (!newPass.trim()) {
         addNotification("Le mot de passe ne peut pas être vide.", "warning");
         return;
       }
-      updateUser({
-        ...user,
-        mot_de_passe: newPass.trim(),
-      });
-      addNotification(`Le mot de passe pour @${user.username} a été réinitialisé.`, "success");
+      try {
+        await updateUser({ ...user, mot_de_passe: newPass.trim() });
+        addNotification(`Le mot de passe pour @${user.username} a été réinitialisé.`, "success");
+      } catch (err: any) {
+        addNotification(err.message || "Erreur lors de la réinitialisation.", "error");
+      }
     }
   }
 
@@ -135,11 +138,15 @@ export default function UsersPage() {
   async function confirmDelete() {
     if (!deleteCandidate) return;
     setIsDeleting(true);
-    await new Promise(r => setTimeout(r, 600));
-    deleteUser(deleteCandidate.id);
-    addNotification(`Utilisateur @${deleteCandidate.username} placé dans la corbeille.`, "success");
-    setIsDeleting(false);
-    setDeleteCandidate(null);
+    try {
+      await deleteUser(deleteCandidate.id);
+      addNotification(`Utilisateur @${deleteCandidate.username} placé dans la corbeille.`, "success");
+      setDeleteCandidate(null);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la suppression.", "error");
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   return (

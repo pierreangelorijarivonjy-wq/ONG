@@ -1,561 +1,334 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { Member, SolidariteGroup, Network } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
-import { logActivity } from "@/lib/activityLogger";
+import { membersService } from "@/services/members.service";
+import { groupsService } from "@/services/groups.service";
+import { networksService } from "@/services/networks.service";
+import { activityService } from "@/services/activity.service";
 
 interface DataContextType {
   members: Member[];
   groups: SolidariteGroup[];
   networks: Network[];
+  deletedMembers: Member[];
+  deletedGroups: SolidariteGroup[];
+  deletedNetworks: Network[];
+  isLoading: boolean;
   importExcelData: (
     newMembers: Member[],
     newGroups: SolidariteGroup[],
     newNetworks: Network[]
-  ) => void;
-  resetData: () => void;
-  addMember: (member: Member) => void;
-  updateMember: (member: Member) => void;
-  deleteMember: (memberId: number) => void;
-  addGroup: (group: SolidariteGroup) => void;
-  updateGroup: (oldName: string, updatedGroup: SolidariteGroup) => void;
-  deleteGroup: (groupName: string) => void;
-  addNetwork: (network: Network) => void;
-  updateNetwork: (oldName: string, updatedNetwork: Network) => void;
-  deleteNetwork: (networkName: string) => void;
-  deletedMembers: Member[];
-  deletedGroups: SolidariteGroup[];
-  deletedNetworks: Network[];
-  restoreMember: (id: number) => void;
-  permanentlyDeleteMember: (id: number) => void;
-  restoreGroup: (name: string) => void;
-  permanentlyDeleteGroup: (name: string) => void;
-  restoreNetwork: (name: string) => void;
-  permanentlyDeleteNetwork: (name: string) => void;
+  ) => Promise<void>;
+  resetData: () => void; // no-op en mode API
+  addMember: (member: Member) => Promise<void>;
+  updateMember: (member: Member) => Promise<void>;
+  deleteMember: (memberId: number) => Promise<void>;
+  addGroup: (group: SolidariteGroup) => Promise<void>;
+  updateGroup: (oldName: string, updatedGroup: SolidariteGroup) => Promise<void>;
+  deleteGroup: (groupName: string) => Promise<void>;
+  addNetwork: (network: Network) => Promise<void>;
+  updateNetwork: (oldName: string, updatedNetwork: Network) => Promise<void>;
+  deleteNetwork: (networkName: string) => Promise<void>;
+  restoreMember: (id: number) => Promise<void>;
+  permanentlyDeleteMember: (id: number) => Promise<void>;
+  restoreGroup: (name: string) => Promise<void>;
+  permanentlyDeleteGroup: (name: string) => Promise<void>;
+  restoreNetwork: (name: string) => Promise<void>;
+  permanentlyDeleteNetwork: (name: string) => Promise<void>;
+  refreshData: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-// Initial Mock Data compliant with the Excel structures
-const defaultMembers: Member[] = [
-  {
-    id: 1,
-    name: "Ando",
-    chefMenage: "Ando",
-    noMenage: "1",
-    groupName: "FAHASOAVANA",
-    groupCreationDate: "2025-05-02",
-    village: "Idanda",
-    fokontany: "Idanda",
-    commune: "Andrainjato Centre",
-    age: 42,
-    sexe: "M",
-    responsabilite: "Simple membre",
-    reseau: "FINOANA",
-    formations: {
-      gestionSimplifiee: true,
-      eau: true,
-      sol: true,
-      vegetaux: true,
-      agroecologie: true,
-      productionSemences: true,
-      alimentationSaine: true,
-      eah: true,
-      nutrition: true,
-      conservationProduits: true,
-      transformationProduits: true,
-      genre: true,
-      epracc: true,
-      autre: "Apiculture",
-    },
-    autonome: true,
-    created_by: 2, // SO 1 (Jean)
-  },
-  {
-    id: 2,
-    name: "Lottie",
-    chefMenage: "Ando",
-    noMenage: "1",
-    groupName: "FAHASOAVANA",
-    groupCreationDate: "2025-05-02",
-    village: "Idanda",
-    fokontany: "Idanda",
-    commune: "Andrainjato Centre",
-    age: 40,
-    sexe: "F",
-    responsabilite: "Président(e)",
-    reseau: "FINOANA",
-    formations: {
-      gestionSimplifiee: true,
-      eau: true,
-      sol: false,
-      vegetaux: true,
-      agroecologie: false,
-      productionSemences: true,
-      alimentationSaine: true,
-      eah: true,
-      nutrition: true,
-      conservationProduits: true,
-      transformationProduits: false,
-      genre: true,
-      epracc: true,
-      autre: "",
-    },
-    autonome: false,
-    created_by: 2, // SO 1 (Jean)
-  },
-  {
-    id: 3,
-    name: "Kezia",
-    chefMenage: "Ando",
-    noMenage: "1",
-    groupName: "FAHASOAVANA",
-    groupCreationDate: "2025-05-02",
-    village: "Idanda",
-    fokontany: "Idanda",
-    commune: "Andrainjato Centre",
-    age: 30,
-    sexe: "F",
-    responsabilite: "Secretaire",
-    reseau: "FINOANA",
-    formations: {
-      gestionSimplifiee: false,
-      eau: false,
-      sol: false,
-      vegetaux: false,
-      agroecologie: false,
-      productionSemences: false,
-      alimentationSaine: false,
-      eah: false,
-      nutrition: false,
-      conservationProduits: false,
-      transformationProduits: false,
-      genre: false,
-      epracc: false,
-      autre: "",
-    },
-    autonome: false,
-    created_by: 2, // SO 1 (Jean)
-  },
-];
-
-const defaultGroups: SolidariteGroup[] = [
-  {
-    name: "FAHASOAVANA",
-    village: "Idanda",
-    fokontany: "Idanda",
-    membersCount: 3,
-    femmesCount: 2,
-    hommesCount: 1,
-    menagesCount: 1,
-    created_by: 2, // SO 1
-  },
-];
-
-const defaultNetworks: Network[] = [
-  {
-    name: "FINOANA",
-    gsMembers: ["FAHASOAVANA"],
-    femmesCount: 2,
-    hommesCount: 1,
-    menagesCount: 1,
-    devActivity: true,
-    plaidoyer: true,
-    devPlan: true,
-    autonome: true,
-    created_by: 2, // SO 1
-  },
-];
-
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const { currentUser } = useAuth();
+
   const [members, setMembers] = useState<Member[]>([]);
+  const [deletedMembers, setDeletedMembers] = useState<Member[]>([]);
   const [groups, setGroups] = useState<SolidariteGroup[]>([]);
+  const [deletedGroups, setDeletedGroups] = useState<SolidariteGroup[]>([]);
   const [networks, setNetworks] = useState<Network[]>([]);
+  const [deletedNetworks, setDeletedNetworks] = useState<Network[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from localStorage on mount
+  // ─── Charger toutes les données depuis l'API ───────────────────────────────
+  const refreshData = useCallback(async () => {
+    if (!currentUser) return;
+    setIsLoading(true);
+    try {
+      const createdBy =
+        currentUser.role_applicatif === "SAISIE" ? currentUser.id : undefined;
+
+      const [
+        membersRes,
+        deletedMembersRes,
+        groupsRes,
+        deletedGroupsRes,
+        networksRes,
+        deletedNetworksRes,
+      ] = await Promise.all([
+        membersService.getAll(createdBy),
+        membersService.getDeleted(createdBy),
+        groupsService.getAll(createdBy),
+        groupsService.getDeleted(createdBy),
+        networksService.getAll(createdBy),
+        networksService.getDeleted(createdBy),
+      ]);
+
+      if (membersRes.success && membersRes.data) setMembers(membersRes.data);
+      if (deletedMembersRes.success && deletedMembersRes.data) setDeletedMembers(deletedMembersRes.data);
+      if (groupsRes.success && groupsRes.data) setGroups(groupsRes.data);
+      if (deletedGroupsRes.success && deletedGroupsRes.data) setDeletedGroups(deletedGroupsRes.data);
+      if (networksRes.success && networksRes.data) setNetworks(networksRes.data);
+      if (deletedNetworksRes.success && deletedNetworksRes.data) setDeletedNetworks(deletedNetworksRes.data);
+    } catch (e) {
+      console.error("[DataContext] refreshData error", e);
+    } finally {
+      setIsLoading(false);
+      setIsLoaded(true);
+    }
+  }, [currentUser]);
+
+  // Charger au démarrage quand l'utilisateur est disponible
   useEffect(() => {
-    try {
-      const storedMembers = localStorage.getItem("tsinjo_members");
-      const storedGroups = localStorage.getItem("tsinjo_groups");
-      const storedNetworks = localStorage.getItem("tsinjo_networks");
-
-      if (storedMembers) {
-        setMembers(JSON.parse(storedMembers));
-      } else {
-        setMembers(defaultMembers);
-      }
-
-      if (storedGroups) {
-        setGroups(JSON.parse(storedGroups));
-      } else {
-        setGroups(defaultGroups);
-      }
-
-      if (storedNetworks) {
-        setNetworks(JSON.parse(storedNetworks));
-      } else {
-        setNetworks(defaultNetworks);
-      }
-    } catch (e) {
-      console.error("Error reading localStorageData", e);
-      setMembers(defaultMembers);
-      setGroups(defaultGroups);
-      setNetworks(defaultNetworks);
+    if (currentUser) {
+      refreshData();
+    } else {
+      // Réinitialiser quand déconnecté
+      setMembers([]);
+      setDeletedMembers([]);
+      setGroups([]);
+      setDeletedGroups([]);
+      setNetworks([]);
+      setDeletedNetworks([]);
+      setIsLoaded(false);
     }
-    setIsLoaded(true);
-  }, []);
+  }, [currentUser, refreshData]);
 
-  // Filtered views depending on user role
-  const filteredMembers = useMemo(() => {
-    if (!currentUser) return [];
-    if (currentUser.role_applicatif === "SAISIE") {
-      return members.filter((m) => m.created_by === currentUser.id && !m.deleted);
-    }
-    return members.filter(m => !m.deleted);
-  }, [members, currentUser]);
-
-  const deletedMembers = useMemo(() => {
-    if (!currentUser) return [];
-    if (currentUser.role_applicatif === "SAISIE") {
-      return members.filter((m) => m.created_by === currentUser.id && m.deleted);
-    }
-    return members.filter(m => m.deleted);
-  }, [members, currentUser]);
-
-  const filteredGroups = useMemo(() => {
-    if (!currentUser) return [];
-    if (currentUser.role_applicatif === "SAISIE") {
-      return groups.filter((g) => g.created_by === currentUser.id && !g.deleted);
-    }
-    return groups.filter(g => !g.deleted);
-  }, [groups, currentUser]);
-
-  const deletedGroups = useMemo(() => {
-    if (!currentUser) return [];
-    if (currentUser.role_applicatif === "SAISIE") {
-      return groups.filter((g) => g.created_by === currentUser.id && g.deleted);
-    }
-    return groups.filter(g => g.deleted);
-  }, [groups, currentUser]);
-
-  const filteredNetworks = useMemo(() => {
-    if (!currentUser) return [];
-    if (currentUser.role_applicatif === "SAISIE") {
-      return networks.filter((n) => n.created_by === currentUser.id && !n.deleted);
-    }
-    return networks.filter(n => !n.deleted);
-  }, [networks, currentUser]);
-
-  const deletedNetworks = useMemo(() => {
-    if (!currentUser) return [];
-    if (currentUser.role_applicatif === "SAISIE") {
-      return networks.filter((n) => n.created_by === currentUser.id && n.deleted);
-    }
-    return networks.filter(n => n.deleted);
-  }, [networks, currentUser]);
-
-  // Save changes to localStorage
-  const saveToStorage = (m: Member[], g: SolidariteGroup[], n: Network[]) => {
-    try {
-      localStorage.setItem("tsinjo_members", JSON.stringify(m));
-      localStorage.setItem("tsinjo_groups", JSON.stringify(g));
-      localStorage.setItem("tsinjo_networks", JSON.stringify(n));
-    } catch (e) {
-      console.error("Error saving to localStorage", e);
-    }
-  };
-
-  const importExcelData = (
+  // ─── Import Excel (batch) ──────────────────────────────────────────────────
+  const importExcelData = async (
     newMembers: Member[],
     newGroups: SolidariteGroup[],
     newNetworks: Network[]
   ) => {
-    const creatorId = currentUser?.id || 1;
+    if (!currentUser) return;
+    const creatorId = currentUser.id;
+    const replace = currentUser.role_applicatif === "ADMINISTRATEUR_SYSTEME";
 
-    // Tag all imported rows with the current importer's user ID
-    const taggedMembers = newMembers.map(m => ({ ...m, created_by: creatorId }));
-    const taggedGroups = newGroups.map(g => ({ ...g, created_by: creatorId }));
-    const taggedNetworks = newNetworks.map(n => ({ ...n, created_by: creatorId }));
-
-    let finalMembers: Member[] = [];
-    let finalGroups: SolidariteGroup[] = [];
-    let finalNetworks: Network[] = [];
-
-    if (currentUser?.role_applicatif === "ADMINISTRATEUR_SYSTEME") {
-      // Admin overwrites the entire database
-      finalMembers = taggedMembers;
-      finalGroups = taggedGroups;
-      finalNetworks = taggedNetworks;
-    } else {
-      // SO retains records of other users, but replaces their own records
-      finalMembers = [
-        ...members.filter((m) => m.created_by !== creatorId),
-        ...taggedMembers
-      ];
-      finalGroups = [
-        ...groups.filter((g) => g.created_by !== creatorId),
-        ...taggedGroups
-      ];
-      finalNetworks = [
-        ...networks.filter((n) => n.created_by !== creatorId),
-        ...taggedNetworks
-      ];
+    await membersService.importBatch(newMembers, creatorId, replace, members);
+    // Les groupes et réseaux sont aussi importés via les services dédiés
+    for (const group of newGroups) {
+      await groupsService.create({ ...group, created_by: creatorId });
+    }
+    for (const network of newNetworks) {
+      await networksService.create({ ...network, created_by: creatorId });
     }
 
-    setMembers(finalMembers);
-    setGroups(finalGroups);
-    setNetworks(finalNetworks);
-    saveToStorage(finalMembers, finalGroups, finalNetworks);
-
-    logActivity(
+    await refreshData();
+    activityService.log(
       currentUser,
       "Import Excel",
       `Importation réussie de ${newMembers.length} membres, ${newGroups.length} groupes de solidarité et ${newNetworks.length} réseaux.`
     );
   };
 
+  // no-op en mode API
   const resetData = () => {
-    setMembers(defaultMembers);
-    setGroups(defaultGroups);
-    setNetworks(defaultNetworks);
-    saveToStorage(defaultMembers, defaultGroups, defaultNetworks);
-
-    logActivity(
-      currentUser,
-      "Maintenance",
-      "Réinitialisation d'usine de l'ensemble des données d'activité de l'ONG."
-    );
+    console.warn("[DataContext] resetData() est un no-op en mode API.");
   };
 
-  // CRUD helpers: Members
-  const addMember = (member: Member) => {
-    const creatorId = currentUser?.id || 1;
-    const taggedMember = { ...member, created_by: creatorId };
-    const updated = [...members, taggedMember];
-    setMembers(updated);
-    saveToStorage(updated, groups, networks);
-
-    logActivity(
+  // ─── CRUD Membres ──────────────────────────────────────────────────────────
+  const addMember = async (member: Member) => {
+    const creatorId = currentUser?.id ?? 1;
+    const result = await membersService.create({ ...member, created_by: creatorId });
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la création.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Création membre",
       `Ajout du membre "${member.name}" au groupe de solidarité "${member.groupName}".`
     );
   };
 
-  const updateMember = (member: Member) => {
-    const updated = members.map((m) => (m.id === member.id ? member : m));
-    setMembers(updated);
-    saveToStorage(updated, groups, networks);
-
-    logActivity(
+  const updateMember = async (member: Member) => {
+    const result = await membersService.update(member);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la mise à jour.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Modification membre",
       `Mise à jour des informations du membre "${member.name}".`
     );
   };
 
-  const deleteMember = (memberId: number) => {
-    const target = members.find(m => m.id === memberId);
-    if (!target) return;
-
-    const updated = members.map((m) => m.id === memberId ? { ...m, deleted: true, deletedAt: new Date().toISOString(), deletedBy: currentUser?.id } : m);
-    setMembers(updated);
-    saveToStorage(updated, groups, networks);
-
-    logActivity(
+  const deleteMember = async (memberId: number) => {
+    const target = members.find((m) => m.id === memberId);
+    const result = await membersService.softDelete(memberId, currentUser?.id);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Suppression membre",
-      `${currentUser?.prenom || "Un utilisateur"} a placé le membre "${target.name}" dans la corbeille.`
+      `${currentUser?.prenom || "Un utilisateur"} a placé le membre "${target?.name ?? memberId}" dans la corbeille.`
     );
   };
 
-  const restoreMember = (memberId: number) => {
-    const target = members.find(m => m.id === memberId);
-    if (!target) return;
-
-    const updated = members.map((m) => m.id === memberId ? { ...m, deleted: false, deletedAt: undefined, deletedBy: undefined } : m);
-    setMembers(updated);
-    saveToStorage(updated, groups, networks);
-
-    logActivity(
+  const restoreMember = async (memberId: number) => {
+    const target = deletedMembers.find((m) => m.id === memberId);
+    const result = await membersService.restore(memberId);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la restauration.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Restauration membre",
-      `${currentUser?.prenom || "Un utilisateur"} a restauré le membre "${target.name}" depuis la corbeille.`
+      `${currentUser?.prenom || "Un utilisateur"} a restauré le membre "${target?.name ?? memberId}" depuis la corbeille.`
     );
   };
 
-  const permanentlyDeleteMember = (memberId: number) => {
-    const target = members.find(m => m.id === memberId);
-    if (!target) return;
-
-    const updated = members.filter((m) => m.id !== memberId);
-    setMembers(updated);
-    saveToStorage(updated, groups, networks);
-
-    logActivity(
+  const permanentlyDeleteMember = async (memberId: number) => {
+    const target = deletedMembers.find((m) => m.id === memberId);
+    const result = await membersService.permanentDelete(memberId);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression définitive.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Suppression définitive",
-      `${currentUser?.prenom || "Un utilisateur"} a supprimé définitivement le membre "${target.name}".`
+      `${currentUser?.prenom || "Un utilisateur"} a supprimé définitivement le membre "${target?.name ?? memberId}".`
     );
   };
 
-  // CRUD helpers: Groups
-  const addGroup = (group: SolidariteGroup) => {
-    const creatorId = currentUser?.id || 1;
-    const taggedGroup = { ...group, created_by: creatorId };
-    const updated = [...groups, taggedGroup];
-    setGroups(updated);
-    saveToStorage(members, updated, networks);
-
-    logActivity(
+  // ─── CRUD Groupes ──────────────────────────────────────────────────────────
+  const addGroup = async (group: SolidariteGroup) => {
+    const creatorId = currentUser?.id ?? 1;
+    const result = await groupsService.create({ ...group, created_by: creatorId });
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la création.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Création groupe",
       `Création du groupe de solidarité "${group.name}" à ${group.village}.`
     );
   };
 
-  const updateGroup = (oldName: string, updatedGroup: SolidariteGroup) => {
-    const updated = groups.map((g) => (g.name === oldName ? updatedGroup : g));
-    setGroups(updated);
-    saveToStorage(members, updated, networks);
-
-    logActivity(
+  const updateGroup = async (oldName: string, updatedGroup: SolidariteGroup) => {
+    const result = await groupsService.update(oldName, updatedGroup);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la mise à jour.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Modification groupe",
       `Mise à jour du groupe de solidarité "${oldName}" (Nouveau nom : "${updatedGroup.name}").`
     );
   };
 
-  const deleteGroup = (groupName: string) => {
-    const target = groups.find(g => g.name === groupName);
-    if (!target) return;
-    
-    const updated = groups.map((g) => g.name === groupName ? { ...g, deleted: true, deletedAt: new Date().toISOString(), deletedBy: currentUser?.id } : g);
-    setGroups(updated);
-    saveToStorage(members, updated, networks);
-
-    logActivity(
+  const deleteGroup = async (groupName: string) => {
+    const result = await groupsService.softDelete(groupName, currentUser?.id);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Suppression groupe",
       `${currentUser?.prenom || "Un utilisateur"} a placé le groupe "${groupName}" dans la corbeille.`
     );
   };
 
-  const restoreGroup = (groupName: string) => {
-    const target = groups.find(g => g.name === groupName);
-    if (!target) return;
-
-    const updated = groups.map((g) => g.name === groupName ? { ...g, deleted: false, deletedAt: undefined, deletedBy: undefined } : g);
-    setGroups(updated);
-    saveToStorage(members, updated, networks);
-
-    logActivity(
+  const restoreGroup = async (groupName: string) => {
+    const result = await groupsService.restore(groupName);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la restauration.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Restauration groupe",
       `${currentUser?.prenom || "Un utilisateur"} a restauré le groupe "${groupName}" depuis la corbeille.`
     );
   };
 
-  const permanentlyDeleteGroup = (groupName: string) => {
-    const target = groups.find(g => g.name === groupName);
-    if (!target) return;
-
-    const updated = groups.filter((g) => g.name !== groupName);
-    setGroups(updated);
-    saveToStorage(members, updated, networks);
-
-    logActivity(
+  const permanentlyDeleteGroup = async (groupName: string) => {
+    const result = await groupsService.permanentDelete(groupName);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression définitive.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Suppression définitive",
       `${currentUser?.prenom || "Un utilisateur"} a supprimé définitivement le groupe "${groupName}".`
     );
   };
 
-  // CRUD helpers: Networks
-  const addNetwork = (network: Network) => {
-    const creatorId = currentUser?.id || 1;
-    const taggedNetwork = { ...network, created_by: creatorId };
-    const updated = [...networks, taggedNetwork];
-    setNetworks(updated);
-    saveToStorage(members, groups, updated);
-
-    logActivity(
+  // ─── CRUD Réseaux ──────────────────────────────────────────────────────────
+  const addNetwork = async (network: Network) => {
+    const creatorId = currentUser?.id ?? 1;
+    const result = await networksService.create({ ...network, created_by: creatorId });
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la création.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Création réseau",
       `Création du réseau de solidarité "${network.name}" avec ${network.gsMembers.length} GS membres.`
     );
   };
 
-  const updateNetwork = (oldName: string, updatedNetwork: Network) => {
-    const updated = networks.map((n) => (n.name === oldName ? updatedNetwork : n));
-    setNetworks(updated);
-    saveToStorage(members, groups, updated);
-
-    logActivity(
+  const updateNetwork = async (oldName: string, updatedNetwork: Network) => {
+    const result = await networksService.update(oldName, updatedNetwork);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la mise à jour.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Modification réseau",
       `Mise à jour du réseau de solidarité "${oldName}" (Nouveau nom : "${updatedNetwork.name}").`
     );
   };
 
-  const deleteNetwork = (networkName: string) => {
-    const target = networks.find(n => n.name === networkName);
-    if (!target) return;
-
-    const updated = networks.map((n) => n.name === networkName ? { ...n, deleted: true, deletedAt: new Date().toISOString(), deletedBy: currentUser?.id } : n);
-    setNetworks(updated);
-    saveToStorage(members, groups, updated);
-
-    logActivity(
+  const deleteNetwork = async (networkName: string) => {
+    const result = await networksService.softDelete(networkName, currentUser?.id);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Suppression réseau",
       `${currentUser?.prenom || "Un utilisateur"} a placé le réseau "${networkName}" dans la corbeille.`
     );
   };
 
-  const restoreNetwork = (networkName: string) => {
-    const target = networks.find(n => n.name === networkName);
-    if (!target) return;
-
-    const updated = networks.map((n) => n.name === networkName ? { ...n, deleted: false, deletedAt: undefined, deletedBy: undefined } : n);
-    setNetworks(updated);
-    saveToStorage(members, groups, updated);
-
-    logActivity(
+  const restoreNetwork = async (networkName: string) => {
+    const result = await networksService.restore(networkName);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la restauration.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Restauration réseau",
       `${currentUser?.prenom || "Un utilisateur"} a restauré le réseau "${networkName}" depuis la corbeille.`
     );
   };
 
-  const permanentlyDeleteNetwork = (networkName: string) => {
-    const target = networks.find(n => n.name === networkName);
-    if (!target) return;
-
-    const updated = networks.filter((n) => n.name !== networkName);
-    setNetworks(updated);
-    saveToStorage(members, groups, updated);
-
-    logActivity(
+  const permanentlyDeleteNetwork = async (networkName: string) => {
+    const result = await networksService.permanentDelete(networkName);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression définitive.");
+    await refreshData();
+    activityService.log(
       currentUser,
       "Suppression définitive",
       `${currentUser?.prenom || "Un utilisateur"} a supprimé définitivement le réseau "${networkName}".`
     );
   };
 
-  if (!isLoaded) {
-    return null; // Avert flash of empty data
+  // Bloquer le rendu uniquement si on est authentifié et pas encore chargé
+  if (currentUser && !isLoaded) {
+    return null;
   }
 
   return (
     <DataContext.Provider
       value={{
-        members: filteredMembers,
-        groups: filteredGroups,
-        networks: filteredNetworks,
+        members,
+        groups,
+        networks,
+        deletedMembers,
+        deletedGroups,
+        deletedNetworks,
+        isLoading,
         importExcelData,
         resetData,
         addMember,
@@ -567,15 +340,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         addNetwork,
         updateNetwork,
         deleteNetwork,
-        deletedMembers,
-        deletedGroups,
-        deletedNetworks,
         restoreMember,
         permanentlyDeleteMember,
         restoreGroup,
         permanentlyDeleteGroup,
         restoreNetwork,
         permanentlyDeleteNetwork,
+        refreshData,
       }}
     >
       {children}

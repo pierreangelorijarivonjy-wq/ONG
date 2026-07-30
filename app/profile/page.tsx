@@ -32,27 +32,29 @@ export default function ProfilePage() {
     }
     
     setIsSaving(true);
-    await new Promise(r => setTimeout(r, 600));
-
-    updateUser({
-      id: currentUser.id,
-      username: currentUser.username,
-      role_applicatif: currentUser.role_applicatif,
-      actif: currentUser.actif,
-      fonction: currentUser.fonction,
-      commune: currentUser.commune,
-      created_at: currentUser.created_at,
-      updated_at: currentUser.updated_at,
-      nom,
-      prenom,
-      email,
-      telephone,
-      mot_de_passe: password,
-    });
-    
-    addNotification("Profil mis à jour avec succès !", "success");
-    setIsSaving(false);
-    setIsEditModalOpen(false);
+    try {
+      await updateUser({
+        id: currentUser.id,
+        username: currentUser.username,
+        role_applicatif: currentUser.role_applicatif,
+        actif: currentUser.actif,
+        fonction: currentUser.fonction,
+        commune: currentUser.commune,
+        created_at: currentUser.created_at,
+        updated_at: currentUser.updated_at,
+        nom,
+        prenom,
+        email,
+        telephone,
+        mot_de_passe: password,
+      });
+      addNotification("Profil mis à jour avec succès !", "success");
+      setIsEditModalOpen(false);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la mise à jour.", "error");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (

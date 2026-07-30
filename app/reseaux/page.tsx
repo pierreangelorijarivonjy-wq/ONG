@@ -98,11 +98,15 @@ export default function ReseauxPage() {
   async function confirmDelete() {
     if (!deleteCandidate) return;
     setIsDeleting(true);
-    await new Promise(r => setTimeout(r, 600));
-    deleteNetwork(deleteCandidate.name);
-    addNotification("Réseau placé dans la corbeille.", "success");
-    setIsDeleting(false);
-    setDeleteCandidate(null);
+    try {
+      await deleteNetwork(deleteCandidate.name);
+      addNotification("Réseau placé dans la corbeille.", "success");
+      setDeleteCandidate(null);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la suppression.", "error");
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -133,16 +137,21 @@ export default function ReseauxPage() {
       autonome: formValues.autonome,
     };
 
-    if (selectedNetwork) {
-      updateNetwork(selectedNetwork.name, networkPayload);
-      addNotification("Réseau mis à jour avec succès.", "success");
-    } else {
-      addNetwork(networkPayload);
-      addNotification("Réseau créé avec succès.", "success");
+    setIsSaving(true);
+    try {
+      if (selectedNetwork) {
+        await updateNetwork(selectedNetwork.name, networkPayload);
+        addNotification("Réseau mis à jour avec succès.", "success");
+      } else {
+        await addNetwork(networkPayload);
+        addNotification("Réseau créé avec succès.", "success");
+      }
+      setIsModalOpen(false);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de l'enregistrement.", "error");
+    } finally {
+      setIsSaving(false);
     }
-
-    setIsSaving(false);
-    setIsModalOpen(false);
   }
 
   function handlePrint() {

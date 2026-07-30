@@ -1,252 +1,159 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { User } from "@/lib/types";
-import { logActivity } from "@/lib/activityLogger";
+import { authService } from "@/services/auth.service";
+import { usersService } from "@/services/users.service";
+import { activityService } from "@/services/activity.service";
 
 interface AuthContextType {
   currentUser: User | null;
   users: User[];
+  deletedUsers: User[];
   login: (usernameOrEmail: string, mot_de_passe: string) => Promise<boolean>;
   logout: () => void;
   isInitialized: boolean;
   allowChefProjetExport: boolean;
   toggleChefProjetExport: () => void;
-  addUser: (user: Omit<User, "id" | "created_at" | "updated_at">) => void;
-  updateUser: (user: User) => void;
-  deleteUser: (id: number) => void;
-  deletedUsers: User[];
-  restoreUser: (id: number) => void;
-  permanentlyDeleteUser: (id: number) => void;
-  resetUsers: () => void;
+  addUser: (user: Omit<User, "id" | "created_at" | "updated_at">) => Promise<void>;
+  updateUser: (user: User) => Promise<void>;
+  deleteUser: (id: number) => Promise<void>;
+  restoreUser: (id: number) => Promise<void>;
+  permanentlyDeleteUser: (id: number) => Promise<void>;
+  resetUsers: () => void; // kept for compatibility but is a no-op
+  refreshUsers: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const defaultUsers: User[] = [
-  {
-    id: 1,
-    nom: "Admin",
-    prenom: "Tsinjo Aina",
-    username: "admin",
-    email: "admin@tsinjo.org",
-    telephone: "+261 34 00 000 01",
-    mot_de_passe: "admin",
-    role_applicatif: "ADMINISTRATEUR_SYSTEME",
-    actif: true,
-    fonction: "Administrateur Système",
-    commune: "Toutes",
-    created_at: "2026-01-01T00:00:00.000Z",
-    updated_at: "2026-01-01T00:00:00.000Z",
-  },
-  {
-    id: 2,
-    nom: "SO 1",
-    prenom: "Jean",
-    username: "so1",
-    email: "so1@tsinjo.org",
-    telephone: "+261 34 00 000 02",
-    mot_de_passe: "so1",
-    role_applicatif: "SAISIE",
-    actif: true,
-    fonction: "Socio-Organisateur Nord",
-    commune: "Andrainjato Centre",
-    created_at: "2026-01-01T00:00:00.000Z",
-    updated_at: "2026-01-01T00:00:00.000Z",
-  },
-  {
-    id: 3,
-    nom: "SO 2",
-    prenom: "Rabe",
-    username: "so2",
-    email: "so2@tsinjo.org",
-    telephone: "+261 34 00 000 03",
-    mot_de_passe: "so2",
-    role_applicatif: "SAISIE",
-    actif: true,
-    fonction: "Socio-Organisateur Sud",
-    commune: "Idanda",
-    created_at: "2026-01-01T00:00:00.000Z",
-    updated_at: "2026-01-01T00:00:00.000Z",
-  },
-  {
-    id: 4,
-    nom: "Chef de Projet",
-    prenom: "Marie",
-    username: "chef_projet",
-    email: "chef@tsinjo.org",
-    telephone: "+261 34 00 000 04",
-    mot_de_passe: "chef_projet",
-    role_applicatif: "VALIDATION",
-    actif: true,
-    fonction: "Superviseur de District",
-    commune: "Fianarantsoa",
-    created_at: "2026-01-01T00:00:00.000Z",
-    updated_at: "2026-01-01T00:00:00.000Z",
-  },
-  {
-    id: 5,
-    nom: "Consultant",
-    prenom: "Alex",
-    username: "consultant",
-    email: "consultant@tsinjo.org",
-    telephone: "+261 34 00 000 05",
-    mot_de_passe: "consultant",
-    role_applicatif: "CONSULTATION",
-    actif: true,
-    fonction: "Expert Externe",
-    commune: "Toutes",
-    created_at: "2026-01-01T00:00:00.000Z",
-    updated_at: "2026-01-01T00:00:00.000Z",
-  },
-];
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [allUsers, setAllUsers] = useState<User[]>([]);
-  
-  const users = allUsers.filter(u => !u.deleted);
-  const deletedUsers = allUsers.filter(u => u.deleted);
-
+  const [users, setUsers] = useState<User[]>([]);
+  const [deletedUsers, setDeletedUsers] = useState<User[]>([]);
   const [allowChefProjetExport, setAllowChefProjetExport] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
 
-  useEffect(() => {
+  // ─── Charger les utilisateurs depuis l'API ────────────────────────────────
+  const refreshUsers = useCallback(async () => {
     try {
-      const storedUsers = localStorage.getItem("tsinjo_users");
-      let activeUsers = defaultUsers;
-      if (storedUsers) {
-        activeUsers = JSON.parse(storedUsers);
-        // Migration patch
-        let needsMigration = false;
-        activeUsers = activeUsers.map(u => {
-          if (!u.role_applicatif && (u as any).role) {
-            needsMigration = true;
-            return {
-              ...u,
-              role_applicatif: (u as any).role === "ADMIN" ? "ADMINISTRATEUR_SYSTEME" : (u as any).role === "SO" ? "SAISIE" : "VALIDATION"
-            };
-          }
-          return u;
-        });
-        if (needsMigration) {
-          localStorage.setItem("tsinjo_users", JSON.stringify(activeUsers));
-        }
-        setAllUsers(activeUsers);
-      } else {
-        localStorage.setItem("tsinjo_users", JSON.stringify(defaultUsers));
-        setAllUsers(defaultUsers);
-      }
-
-      const storedSession = localStorage.getItem("tsinjo_auth_session");
-      if (storedSession) {
-        const parsedSession = JSON.parse(storedSession);
-        // Verify from the fresh list of users that this session user still exists and is active
-        const freshUser = activeUsers.find((u) => u.id === parsedSession.id);
-        if (freshUser && freshUser.actif) {
-          setCurrentUser(freshUser);
-        } else {
-          localStorage.removeItem("tsinjo_auth_session");
-        }
-      }
-
-      const storedExportParam = localStorage.getItem("tsinjo_allow_chef_export");
-      if (storedExportParam) {
-        setAllowChefProjetExport(JSON.parse(storedExportParam));
-      }
+      const [activeRes, deletedRes] = await Promise.all([
+        usersService.getAll(),
+        usersService.getDeleted(),
+      ]);
+      if (activeRes.success && activeRes.data) setUsers(activeRes.data);
+      if (deletedRes.success && deletedRes.data) setDeletedUsers(deletedRes.data);
     } catch (e) {
-      console.error("Error reading Auth state from storage", e);
-    } finally {
-      setIsInitialized(true);
+      console.error("[AuthContext] refreshUsers error", e);
     }
   }, []);
 
-  const saveUsersToStorage = (updatedUsers: User[]) => {
-    try {
-      localStorage.setItem("tsinjo_users", JSON.stringify(updatedUsers));
-      // update active session if it's the current user
-      if (currentUser) {
-        const freshSelf = updatedUsers.find((u) => u.id === currentUser.id);
-        if (freshSelf) {
-          if (!freshSelf.actif) {
-            // Logged out if deactivated
-            logout();
-          } else {
-            setCurrentUser(freshSelf);
-            localStorage.setItem("tsinjo_auth_session", JSON.stringify(freshSelf));
-          }
+  // ─── Initialisation : vérifier la session JWT ─────────────────────────────
+  useEffect(() => {
+    async function initialize() {
+      try {
+        // Tenter de récupérer le profil depuis l'API (JWT validé par le backend)
+        const meResult = await authService.fetchMe();
+        if (meResult.success && meResult.data) {
+          setCurrentUser(meResult.data);
+          // Charger la liste des utilisateurs si admin
+          await refreshUsers();
+        } else {
+          // Session invalide ou expirée — nettoyer
+          authService.clearSession();
         }
+      } catch (e) {
+        console.error("[AuthContext] init error", e);
+        authService.clearSession();
+      } finally {
+        setIsInitialized(true);
       }
-    } catch (e) {
-      console.error("Error saving users list", e);
     }
-  };
 
+    initialize();
+
+    // Écouter les événements 401 (token expiré) globalement
+    const handleUnauthorized = () => {
+      setCurrentUser(null);
+      setUsers([]);
+      setDeletedUsers([]);
+    };
+    window.addEventListener("tsinjo_unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("tsinjo_unauthorized", handleUnauthorized);
+  }, [refreshUsers]);
+
+  // ─── Login ─────────────────────────────────────────────────────────────────
   const login = async (usernameOrEmail: string, mot_de_passe: string): Promise<boolean> => {
-    const ident = usernameOrEmail.trim().toLowerCase();
-    const user = users.find(
-      (u) =>
-        (u.username.toLowerCase() === ident || u.email.toLowerCase() === ident) &&
-        u.mot_de_passe === mot_de_passe && !u.deleted
-    );
+    const result = await authService.login({ usernameOrEmail, mot_de_passe });
+    if (!result.success) {
+      if (result.error) throw new Error(result.error);
+      return false;
+    }
 
-    if (user) {
-      if (!user.actif) {
-        throw new Error("Ce compte est désactivé. Veuillez contacter l'administrateur.");
-      }
-      setCurrentUser(user);
-      localStorage.setItem("tsinjo_auth_session", JSON.stringify(user));
-      // Register logic log
-      logActivity(user, "Connexion", `L'utilisateur @${user.username} s'est connecté.`);
+    // Récupérer le profil complet
+    const meResult = await authService.fetchMe();
+    if (meResult.success && meResult.data) {
+      setCurrentUser(meResult.data);
+      await refreshUsers();
+      activityService.log(
+        meResult.data,
+        "Connexion",
+        `L'utilisateur @${meResult.data.username} s'est connecté.`
+      );
       return true;
     }
     return false;
   };
 
+  // ─── Logout ────────────────────────────────────────────────────────────────
   const logout = () => {
     if (currentUser) {
-      logActivity(currentUser, "Déconnexion", `L'utilisateur @${currentUser.username} s'est déconnecté.`);
+      activityService.log(
+        currentUser,
+        "Déconnexion",
+        `L'utilisateur @${currentUser.username} s'est déconnecté.`
+      );
     }
+    authService.logout();
     setCurrentUser(null);
-    localStorage.removeItem("tsinjo_auth_session");
+    setUsers([]);
+    setDeletedUsers([]);
   };
 
+  // ─── Paramètre export chef de projet (préférence locale) ──────────────────
   const toggleChefProjetExport = () => {
     const newVal = !allowChefProjetExport;
     setAllowChefProjetExport(newVal);
-    localStorage.setItem("tsinjo_allow_chef_export", JSON.stringify(newVal));
+    // Préférence UI pure — stockage local acceptable
+    if (typeof window !== "undefined") {
+      localStorage.setItem("tsinjo_allow_chef_export", JSON.stringify(newVal));
+    }
   };
 
-  const addUser = (newUser: Omit<User, "id" | "created_at" | "updated_at">) => {
-    const nextId = Math.max(0, ...users.map((u) => u.id)) + 1;
-    const now = new Date().toISOString();
-    const created: User = {
-      id: nextId,
-      ...newUser,
-      created_at: now,
-      updated_at: now,
-    };
-    const updated = [...allUsers, created];
-    setAllUsers(updated);
-    saveUsersToStorage(updated);
-    logActivity(
+  // ─── CRUD Utilisateurs ─────────────────────────────────────────────────────
+  const addUser = async (newUser: Omit<User, "id" | "created_at" | "updated_at">) => {
+    const result = await usersService.create(newUser as any);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la création.");
+    await refreshUsers();
+    activityService.log(
       currentUser,
       "Création utilisateur",
-      `Création du compte @${created.username} (Rôle: ${created.role_applicatif}) par l'administrateur.`
+      `Création du compte @${newUser.username} (Rôle: ${newUser.role_applicatif}) par l'administrateur.`
     );
   };
 
-  const updateUser = (updatedUser: User) => {
-    const now = new Date().toISOString();
-    const updatedList = allUsers.map((u) =>
-      u.id === updatedUser.id ? { ...updatedUser, updated_at: now } : u
-    );
-    setAllUsers(updatedList);
-    saveUsersToStorage(updatedList);
-    
-    // Log user updates
+  const updateUser = async (updatedUser: User) => {
+    const result = await usersService.update(updatedUser);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la mise à jour.");
+
+    // Mettre à jour la session courante si c'est soi-même
+    if (currentUser && currentUser.id === updatedUser.id && result.data) {
+      setCurrentUser(result.data);
+      authService.saveSession(result.data);
+    }
+
+    await refreshUsers();
     const isSelf = currentUser?.id === updatedUser.id;
-    logActivity(
+    activityService.log(
       currentUser,
       isSelf ? "Modification profil" : "Modification utilisateur",
       isSelf
@@ -255,79 +162,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const deleteUser = (id: number) => {
+  const deleteUser = async (id: number) => {
     if (currentUser && currentUser.id === id) {
-      alert("Impossible de supprimer votre propre compte actif.");
-      return;
+      throw new Error("Impossible de supprimer votre propre compte actif.");
     }
-    const target = allUsers.find((u) => u.id === id);
-    if (!target) return;
-
-    const now = new Date().toISOString();
-    const updatedList = allUsers.map((u) => 
-      u.id === id ? { ...u, deleted: true, deletedAt: now, deletedBy: currentUser?.id } : u
-    );
-    setAllUsers(updatedList);
-    saveUsersToStorage(updatedList);
-    
-    logActivity(
+    const target = users.find((u) => u.id === id);
+    const result = await usersService.softDelete(id);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression.");
+    await refreshUsers();
+    activityService.log(
       currentUser,
       "Suppression utilisateur",
-      `${currentUser?.prenom || "L'administrateur"} a placé l'utilisateur @${target.username} dans la corbeille.`
+      `${currentUser?.prenom || "L'administrateur"} a placé l'utilisateur @${target?.username ?? id} dans la corbeille.`
     );
   };
 
-  const restoreUser = (id: number) => {
-    const target = allUsers.find((u) => u.id === id);
-    if (!target) return;
-
-    const updatedList = allUsers.map((u) => 
-      u.id === id ? { ...u, deleted: false, deletedAt: undefined, deletedBy: undefined } : u
-    );
-    setAllUsers(updatedList);
-    saveUsersToStorage(updatedList);
-    
-    logActivity(
+  const restoreUser = async (id: number) => {
+    const target = deletedUsers.find((u) => u.id === id);
+    const result = await usersService.restore(id);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la restauration.");
+    await refreshUsers();
+    activityService.log(
       currentUser,
       "Restauration utilisateur",
-      `${currentUser?.prenom || "L'administrateur"} a restauré l'utilisateur @${target.username} depuis la corbeille.`
+      `${currentUser?.prenom || "L'administrateur"} a restauré l'utilisateur @${target?.username ?? id} depuis la corbeille.`
     );
   };
 
-  const permanentlyDeleteUser = (id: number) => {
-    const target = allUsers.find((u) => u.id === id);
-    if (!target) return;
-
-    const updatedList = allUsers.filter((u) => u.id !== id);
-    setAllUsers(updatedList);
-    saveUsersToStorage(updatedList);
-    
-    logActivity(
+  const permanentlyDeleteUser = async (id: number) => {
+    const target = deletedUsers.find((u) => u.id === id);
+    const result = await usersService.permanentDelete(id);
+    if (!result.success) throw new Error(result.error ?? "Erreur lors de la suppression définitive.");
+    await refreshUsers();
+    activityService.log(
       currentUser,
       "Suppression définitive utilisateur",
-      `${currentUser?.prenom || "L'administrateur"} a supprimé définitivement l'utilisateur @${target.username}.`
+      `${currentUser?.prenom || "L'administrateur"} a supprimé définitivement l'utilisateur @${target?.username ?? id}.`
     );
   };
 
+  // no-op — kept for API compatibility while parametres/page is updated
   const resetUsers = () => {
-    setAllUsers(defaultUsers);
-    localStorage.setItem("tsinjo_users", JSON.stringify(defaultUsers));
-    setAllowChefProjetExport(true);
-    localStorage.setItem("tsinjo_allow_chef_export", JSON.stringify(true));
-    if (currentUser) {
-      const freshSelf = defaultUsers.find((u) => u.id === currentUser.id);
-      if (freshSelf) {
-        setCurrentUser(freshSelf);
-        localStorage.setItem("tsinjo_auth_session", JSON.stringify(freshSelf));
-      } else {
-        logout();
-      }
-    }
-    logActivity(
-      currentUser,
-      "Maintenance",
-      "Réinitialisation d'usine de la liste des utilisateurs."
-    );
+    console.warn("[AuthContext] resetUsers() est un no-op en mode API.");
   };
 
   return (
@@ -335,6 +211,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         currentUser,
         users,
+        deletedUsers,
         login,
         logout,
         isInitialized,
@@ -343,10 +220,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         addUser,
         updateUser,
         deleteUser,
-        deletedUsers,
         restoreUser,
         permanentlyDeleteUser,
         resetUsers,
+        refreshUsers,
       }}
     >
       {children}

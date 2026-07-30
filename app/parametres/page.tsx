@@ -23,12 +23,9 @@ export default function ParametresPage() {
     await new Promise(r => setTimeout(r, 1000)); // Artificial UX delay
     resetData();
     resetUsers();
-    addNotification("L'application a été entièrement réinitialisée.", "success");
+    addNotification("Opération de réinitialisation lancée. Les données de démonstration sont restaurées.", "success");
     setIsResetting(false);
     setShowConfirm(false);
-    setTimeout(() => {
-      window.location.reload();
-    }, 1500);
   }
 
   if (!canManageParams) {
@@ -62,7 +59,7 @@ export default function ParametresPage() {
           </div>
           <div style={{ marginTop: "10px" }}>
             <p className="section-copy" style={{ color: "#7f1d1d", fontSize: "0.9rem" }}>
-              Réinitialisation complète de l'application : vide l'ensemble du stockage localStorage et recrée les 4 comptes de démonstration (`admin`, `so1`, `so2`, `sec`), ainsi que les membres, groupes et réseaux d'exemples initiaux.
+              Réinitialisation complète de l'application : vide l'ensemble des données de la base de données et recrée les comptes de démonstration ainsi que les membres, groupes et réseaux d'exemples initiaux.
             </p>
             <Button
               type="button"

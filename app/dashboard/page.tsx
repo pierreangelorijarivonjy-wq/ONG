@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import Card from "@/components/Card/Card";
 import Table from "@/components/Table/Table";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
-import { getActivityLogs } from "@/lib/activityLogger";
+import { activityService } from "@/services/activity.service";
+import { ActivityLog } from "@/lib/activityLogger";
 import { hasPermission } from "@/lib/permissions";
 import Link from "next/link";
 import Button from "@/components/UI/Button";
@@ -14,7 +15,14 @@ import { Upload, BarChart3, Users, Settings, Activity } from "lucide-react";
 export default function DashboardPage() {
   const { members, groups, networks } = useData();
   const { currentUser, users } = useAuth();
-  const activityLogs = useMemo(() => getActivityLogs(), []);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+
+  // Charger les logs récents depuis l'API
+  useEffect(() => {
+    if (currentUser && hasPermission(currentUser, "gerer_utilisateurs")) {
+      activityService.getAll().then(setActivityLogs).catch(console.error);
+    }
+  }, [currentUser]);
 
   // COMMON COMPUTATIONS
   const totalMembers = members.length;

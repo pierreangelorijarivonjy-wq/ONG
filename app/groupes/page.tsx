@@ -92,11 +92,15 @@ export default function GroupesPage() {
   async function confirmDelete() {
     if (!deleteCandidate) return;
     setIsDeleting(true);
-    await new Promise(r => setTimeout(r, 600));
-    deleteGroup(deleteCandidate.name);
-    addNotification("Groupe placé dans la corbeille.", "success");
-    setIsDeleting(false);
-    setDeleteCandidate(null);
+    try {
+      await deleteGroup(deleteCandidate.name);
+      addNotification("Groupe placé dans la corbeille.", "success");
+      setDeleteCandidate(null);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la suppression.", "error");
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -107,18 +111,20 @@ export default function GroupesPage() {
     }
 
     setIsSaving(true);
-    await new Promise(r => setTimeout(r, 600));
-
-    if (selectedGroup) {
-      updateGroup(selectedGroup.name, formValues);
-      addNotification("Groupe mis à jour avec succès.", "success");
-    } else {
-      addGroup(formValues);
-      addNotification("Groupe créé avec succès.", "success");
+    try {
+      if (selectedGroup) {
+        await updateGroup(selectedGroup.name, formValues);
+        addNotification("Groupe mis à jour avec succès.", "success");
+      } else {
+        await addGroup(formValues);
+        addNotification("Groupe créé avec succès.", "success");
+      }
+      setIsModalOpen(false);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de l'enregistrement.", "error");
+    } finally {
+      setIsSaving(false);
     }
-
-    setIsSaving(false);
-    setIsModalOpen(false);
   }
 
   function handlePrint() {

@@ -73,37 +73,43 @@ export default function CorbeilleManager() {
     return user ? `${user.prenom} ${user.nom}` : "Inconnu";
   };
 
-  const handleRestore = (item: TrashItem) => {
-    if (item.type === "Membre") {
-      restoreMember(item.id as number);
-    } else if (item.type === "Groupe de Solidarité") {
-      restoreGroup(item.id as string);
-    } else if (item.type === "Réseau") {
-      restoreNetwork(item.id as string);
-    } else if (item.type === "Utilisateur") {
-      restoreUser(item.id as number);
+  const handleRestore = async (item: TrashItem) => {
+    try {
+      if (item.type === "Membre") {
+        await restoreMember(item.id as number);
+      } else if (item.type === "Groupe de Solidarité") {
+        await restoreGroup(item.id as string);
+      } else if (item.type === "Réseau") {
+        await restoreNetwork(item.id as string);
+      } else if (item.type === "Utilisateur") {
+        await restoreUser(item.id as number);
+      }
+      addNotification(`${item.type} "${item.name}" restauré avec succès.`, "success");
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la restauration.", "error");
     }
-    addNotification(`${item.type} "${item.name}" restauré avec succès.`, "success");
   };
 
   const confirmHardDelete = async () => {
     if (!deleteCandidate) return;
     setIsDeleting(true);
-    await new Promise(r => setTimeout(r, 600));
-
-    if (deleteCandidate.type === "Membre") {
-      permanentlyDeleteMember(deleteCandidate.id as number);
-    } else if (deleteCandidate.type === "Groupe de Solidarité") {
-      permanentlyDeleteGroup(deleteCandidate.id as string);
-    } else if (deleteCandidate.type === "Réseau") {
-      permanentlyDeleteNetwork(deleteCandidate.id as string);
-    } else if (deleteCandidate.type === "Utilisateur") {
-      permanentlyDeleteUser(deleteCandidate.id as number);
+    try {
+      if (deleteCandidate.type === "Membre") {
+        await permanentlyDeleteMember(deleteCandidate.id as number);
+      } else if (deleteCandidate.type === "Groupe de Solidarité") {
+        await permanentlyDeleteGroup(deleteCandidate.id as string);
+      } else if (deleteCandidate.type === "Réseau") {
+        await permanentlyDeleteNetwork(deleteCandidate.id as string);
+      } else if (deleteCandidate.type === "Utilisateur") {
+        await permanentlyDeleteUser(deleteCandidate.id as number);
+      }
+      addNotification(`${deleteCandidate.type} "${deleteCandidate.name}" supprimé définitivement.`, "success");
+      setDeleteCandidate(null);
+    } catch (err: any) {
+      addNotification(err.message || "Erreur lors de la suppression définitive.", "error");
+    } finally {
+      setIsDeleting(false);
     }
-
-    addNotification(`${deleteCandidate.type} "${deleteCandidate.name}" supprimé définitivement.`, "success");
-    setIsDeleting(false);
-    setDeleteCandidate(null);
   };
 
   return (

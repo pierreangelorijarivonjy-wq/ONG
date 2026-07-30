@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { getActivityLogs, clearActivityLogs, ActivityLog } from "@/lib/activityLogger";
+import { activityService } from "@/services/activity.service";
+import { ActivityLog } from "@/lib/activityLogger";
 import { useAuth } from "@/context/AuthContext";
 import { hasPermission } from "@/lib/permissions";
 import ConfirmDialog from "@/components/Modal/ConfirmDialog";
@@ -12,30 +13,41 @@ export default function JournalPage() {
   const { currentUser } = useAuth();
   const { addNotification } = useNotification();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
+  const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [filterAction, setFilterAction] = useState("");
   const [filterUser, setFilterUser] = useState("");
-  
+
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
 
-  const loadLogs = () => {
-    setLogs(getActivityLogs());
+  const loadLogs = async () => {
+    setIsLoadingLogs(true);
+    try {
+      const data = await activityService.getAll();
+      setLogs(data);
+    } catch (e) {
+      console.error("[JournalPage] loadLogs error", e);
+    } finally {
+      setIsLoadingLogs(false);
+    }
   };
 
   useEffect(() => {
     loadLogs();
-    
-    // Listen to logging events for real-time reactivity
+
+    // Réagir aux nouveaux logs déclenchés par activityService
     window.addEventListener("tsinjo_activity_logged", loadLogs);
     return () => {
       window.removeEventListener("tsinjo_activity_logged", loadLogs);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleClearConfirm() {
     setIsClearing(true);
     await new Promise((r) => setTimeout(r, 600));
-    clearActivityLogs();
+    await activityService.clear();
+    setLogs([]);
     addNotification("Le journal d'activité a été vidé.", "success");
     setIsClearing(false);
     setShowClearConfirm(false);
@@ -43,7 +55,10 @@ export default function JournalPage() {
 
   const filteredLogs = logs.filter((log) => {
     const matchesAction = !filterAction || log.action === filterAction;
-    const matchesUser = !filterUser || log.userName.toLowerCase().includes(filterUser.toLowerCase()) || log.userRole.toLowerCase().includes(filterUser.toLowerCase());
+    const matchesUser =
+      !filterUser ||
+      log.userName.toLowerCase().includes(filterUser.toLowerCase()) ||
+      log.userRole.toLowerCase().includes(filterUser.toLowerCase());
     return matchesAction && matchesUser;
   });
 
@@ -63,18 +78,23 @@ export default function JournalPage() {
     <section className="page-section">
       <div className="section-heading with-actions">
         <div>
-          <p className="eyebrow">Sécurité & Audit</p>
+          <p className="eyebrow">Sécurité &amp; Audit</p>
           <h2>Journal d'Activité Système ({filteredLogs.length})</h2>
         </div>
         <div>
-          <Button variant="danger" onClick={() => setShowClearConfirm(true)} disabled={logs.length === 0}>
+          <Button
+            variant="danger"
+            onClick={() => setShowClearConfirm(true)}
+            disabled={logs.length === 0}
+          >
             Vider le journal
           </Button>
         </div>
       </div>
 
       <p className="section-copy" style={{ marginBottom: "24px" }}>
-        Consultez l'historique complet des actions effectuées sur le système (connexions, modifications de membres, suppressions, imports, etc.).
+        Consultez l'historique complet des actions effectuées sur le système (connexions,
+        modifications de membres, suppressions, imports, etc.).
       </p>
 
       {/* Filter panel */}
@@ -110,11 +130,15 @@ export default function JournalPage() {
       </div>
 
       <div className="table-wrapper">
-        {filteredLogs.length > 0 ? (
+        {isLoadingLogs ? (
+          <p style={{ textAlign: "center", padding: "32px", color: "var(--muted)" }}>
+            Chargement du journal…
+          </p>
+        ) : filteredLogs.length > 0 ? (
           <table className="data-table">
             <thead>
               <tr>
-                <th>Date & Heure</th>
+                <th>Date &amp; Heure</th>
                 <th>Utilisateur (Collaborateur)</th>
                 <th>Rôle</th>
                 <th>Action</th>
